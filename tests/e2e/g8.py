@@ -1,4 +1,4 @@
-"""Language-model wording and tap-to-open moments. Starts its own stand-in model API (stub_llm.py, port 9001) and a second app server (port 8001)."""
+"""Language-model wording and tap-to-open moments. Starts its own stand-in model API (stub_llm.py, port 9001) and a second app server (port 8001), plus one without a model (port 8003)."""
 from lib import *
 import subprocess, urllib.request, atexit, os, signal
 ROOT = os.path.abspath(os.path.join(S, "..", ".."))
@@ -12,14 +12,15 @@ def stop_all():
 atexit.register(stop_all)
 start([sys.executable, f"{S}/stub_llm.py", "9001"])
 start([os.path.join(ROOT, ".venv/bin/python"), "app/server.py", "--host", "127.0.0.1", "--port", "8001", "--llm", "--llm-cache", "off", "--base-url", "http://127.0.0.1:9001", "--llm-model", "stub", "--api-key-env", "STUB_KEY"], {"STUB_KEY": "x"})
+start([os.path.join(ROOT, ".venv/bin/python"), "app/server.py", "--host", "127.0.0.1", "--port", "8003", "--env-file", os.devnull])   # no model, whatever runs on 8000
 for _ in range(40):
-    try: urllib.request.urlopen("http://127.0.0.1:8001/api/health", timeout=1); urllib.request.urlopen("http://127.0.0.1:9001/_stats", timeout=1); break
+    try: urllib.request.urlopen("http://127.0.0.1:8001/api/health", timeout=1); urllib.request.urlopen("http://127.0.0.1:8003/api/health", timeout=1); urllib.request.urlopen("http://127.0.0.1:9001/_stats", timeout=1); break
     except Exception: time.sleep(0.25)
 def mode(m): urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:9001/_mode", json.dumps({"mode": m}).encode(), {"Content-Type": "application/json"})).read()
 SENT = "document.getElementById('patientText').textContent===__rehab.state.result.feedback.text"
 
 # ======== A. a server without a language model: tap-to-open works on the template wording
-c = boot(video=None, fake_cam=False); inject_synth(c)
+c = boot(video=None, fake_cam=False, url="http://localhost:8003/"); inject_synth(c)
 c.ev("__submit([10,7,10])"); wait(c, "__rehab.state.screen==='result'", 20); time.sleep(1)
 check("patient: the sentence about a mistake is tappable and its text is unchanged", c.ev("document.querySelectorAll('#patientText .tap').length")==1 and c.ev(SENT))
 check("patient: a hint says what tapping does", c.ev("!document.getElementById('tapHint').hidden"))
