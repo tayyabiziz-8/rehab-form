@@ -33,6 +33,17 @@ python app/server.py                     # http://localhost:8000
 
 Open http://localhost:8000, pick an exercise, start the camera (or choose a video file), record a set, read the feedback. API contract: `app/API.md`.
 
+### Optional: language-model wording (Groq, OpenRouter, Ollama)
+
+The feedback sentences are written by a template by default. A clinician can switch them to a language model in the clinician view (**Wording → Language model**). The model only sees the measured findings; the claim checker then verifies every sentence, and a rejected or failed draft falls back to the template, so the patient always gets feedback.
+
+```bash
+# put the key in .env (git-ignored):  API_KEY=gsk_...
+python app/server.py --llm --base-url https://api.groq.com/openai/v1 --llm-model openai/gpt-oss-120b --api-key-env API_KEY
+```
+Without `--llm` the switch is shown but disabled. The server waits at most about 20 s for the model, then uses the template; the clinician view says why (rejected draft with the checker's reason, rate limit, timeout) and shows the draft. Replies are cached per prompt in `outputs/app_llm_cache.jsonl` (`--llm-cache off` to disable). The prompt asks the model to name the moment the mistake happened; whatever wording is used, tapping the sentence opens that repetition.
+`tests/e2e/stub_llm.py` is a stand-in model API for testing every failure mode without a key. The real model has not been run through this path yet.
+
 ## What is here
 
 | Path | What it does | Status |

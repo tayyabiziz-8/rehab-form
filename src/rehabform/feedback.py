@@ -117,6 +117,16 @@ Rules:
 7. At most 3 sentences. Plain, warm language. No medical advice, no diagnosis, no mention of pain or injury.
 Output only the feedback text."""
 
+# v3 (22 Nov): same rules as v2 plus one: say WHERE the problem happened, using the time phrase the claim checker already verifies.
+# Not yet measured against a real model (needs a key); the claim checker and the template fallback keep it safe.
+# 29 Nov, after the first real run (gpt-oss-120b on Groq): rule 1 ("no time") and rule 5 ("numbers are optional") won over a soft rule 7,
+# so the time was dropped. Rule 7 is now a requirement and rule 1 names it as the one allowed time.
+GROUNDED_SYSTEM_V3 = GROUNDED_SYSTEM.replace(
+    "number or time.", 'number or time (the only time allowed is the "around" phrase of rule 7).').replace(
+    "7. At most 3 sentences.",
+    '7. REQUIRED: if a finding with status "error" has a phrase starting with "around" in its "you_may_quote" list, its sentence MUST contain that phrase copied exactly, '
+    'so the patient knows where to look, for example "Bend further to the side, most clearly around 4.1–8 s. [F1]".\n8. At most 3 sentences.')
+
 BASELINE_SYSTEM_V1 = """You write short exercise feedback for a physiotherapy patient at home.
 You are given the exercise and the patient's body-landmark positions over time (image pixels, y grows downwards).
 Write 2 to 4 sentences: the most important correction first, then one thing that went well.
@@ -169,7 +179,7 @@ def grounded_prompt(findings: list[Finding], exercise: str, version: int = 2) ->
         items.append(item)
     user = (f"Exercise: {EXERCISES.get(exercise, exercise)}\n"
             f"FINDINGS:\n{json.dumps(items, ensure_ascii=False, indent=1)}")
-    system = GROUNDED_SYSTEM_V1 if version == 1 else GROUNDED_SYSTEM
+    system = GROUNDED_SYSTEM_V1 if version == 1 else GROUNDED_SYSTEM_V3 if version >= 3 else GROUNDED_SYSTEM
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
@@ -216,15 +226,17 @@ class LLMClient:
 
     def __init__(self, base_url: str, model: str, api_key_env: str | None = None,
                  cache_path: str | Path = "outputs/llm_cache.jsonl", temperature: float = 0.2, timeout: int = 120,
-                 max_tokens: int = 2048, reasoning_effort: str | None = None):
+                 max_tokens: int = 2048, reasoning_effort: str | None = None,
+                 max_attempts: int = 12, max_wait_s: float = 900):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model, self.temperature, self.timeout = model, temperature, timeout
         self.max_tokens = max_tokens   # also limits what a free tier counts as 'requested' per call
+        self.max_attempts, self.max_wait_s = max_attempts, max_wait_s   # batch scripts wait and retry; an app answering a person must not
         self.reasoning_effort = reasoning_effort   # e.g. "low" for gpt-oss: fewer hidden tokens, fewer empty replies
         self.key = os.environ.get(api_key_env, "") if api_key_env else ""
-        self.cache_path = Path(cache_path)
+        self.cache_path = Path(cache_path) if cache_path else None      # None: no cache (tests that need every call to reach the model)
         self.cache: dict[str, str] = {}
-        if self.cache_path.exists():
+        if self.cache_path and self.cache_path.exists():
             for line in self.cache_path.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     row = json.loads(line)
@@ -233,7 +245,7 @@ class LLMClient:
     def _post(self, body: bytes) -> dict:
         headers = {"Content-Type": "application/json", "User-Agent": "rehabform/0.1",
                    **({"Authorization": f"Bearer {self.key}"} if self.key else {})}
-        for attempt in range(12):
+        for attempt in range(self.max_attempts):
             req = urllib.request.Request(self.url, data=body, headers=headers)
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as r:
@@ -244,7 +256,7 @@ class LLMClient:
                     wait = _retry_seconds(e.headers.get("retry-after"), detail)
                     per_day = "per day" in detail.lower() or "(tpd)" in detail.lower() or "(rpd)" in detail.lower()
                     # the daily allowance is a rolling window: short waits free up, long ones mean "come back later"
-                    if wait > 900:
+                    if wait > self.max_wait_s:
                         raise RateLimited(f"{self.model}: {'daily ' if per_day else ''}limit reached "
                                           f"(wait {wait / 60:.0f} min). "
                                           f"Finished calls are saved; run the same command again later. "
@@ -252,23 +264,23 @@ class LLMClient:
                     print(f"  [rate limit] waiting {wait:.0f} s ({_short(detail)})", file=sys.stderr, flush=True)
                     time.sleep(wait + 1)
                     continue
-                if e.code in (500, 502, 503) and attempt < 5:
+                if e.code in (500, 502, 503) and attempt < min(5, self.max_attempts - 1):
                     time.sleep(10 * (attempt + 1))
                     continue
                 if e.code == 413:
                     raise RuntimeError(f"prompt too large for this API tier: {_short(detail)}") from None
                 raise RuntimeError(f"HTTP {e.code} from {self.url}: {_short(detail)}") from None
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:   # e.g. after the laptop slept
-                if attempt < 5:
+                if attempt < min(5, self.max_attempts - 1):
                     print(f"  [network] {e}; retrying", file=sys.stderr, flush=True)
                     time.sleep(10 * (attempt + 1))
                     continue
                 raise
-        raise RateLimited(f"{self.model}: still rate limited after 12 tries; run the same command again later")
+        raise RateLimited(f"{self.model}: still rate limited after {self.max_attempts} tries; run the same command again later")
 
     def __call__(self, messages: list[dict]) -> str:
         k = hashlib.sha256(json.dumps([self.model, self.temperature, messages]).encode()).hexdigest()
-        if k in self.cache:
+        if self.cache_path and k in self.cache:
             return self.cache[k]
         payload = {"model": self.model, "messages": messages, "temperature": self.temperature,
                    "max_tokens": self.max_tokens}
@@ -279,10 +291,11 @@ class LLMClient:
         text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()   # reasoning models
         if not text:
             raise RuntimeError("empty reply (reasoning may have used up max_tokens)")
-        self.cache[k] = text
-        self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.cache_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"k": k, "model": self.model, "text": text}, ensure_ascii=False) + "\n")
+        if self.cache_path:
+            self.cache[k] = text
+            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.cache_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"k": k, "model": self.model, "text": text}, ensure_ascii=False) + "\n")
         return text
 
     def list_models(self) -> list[str]:

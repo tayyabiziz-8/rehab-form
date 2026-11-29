@@ -119,7 +119,13 @@ class App:
         bp, sides = canonical_sides(bp)
         findings = self.engine.run(bp, ex, strictness=strictness)
         use_llm = bool(req.get("use_llm", False)) and self.llm is not None
-        fb = write_feedback(findings, ex, self.llm if use_llm else None)
+        llm_error = None
+        try:
+            fb = write_feedback(findings, ex, self.llm if use_llm else None, prompt_version=3)
+        except Exception as e:     # the language model is optional: a timeout or rate limit must never cost the patient their feedback
+            fb = write_feedback(findings, ex, None, prompt_version=3); fb.source = "template"
+            llm_error = f"{type(e).__name__}: {str(e)[:200]}"
+            print(f"  [llm] fell back to the template: {llm_error}", file=sys.stderr, flush=True)
         status = "ok"
         if not findings and self.engine.skipped:
             status, fb.text, fb.source = "not_seen", NOT_SEEN_TEXT, "not_seen"
@@ -140,7 +146,7 @@ class App:
             "ok": True, "status": status, "exercise": ex, "strictness": strictness,
             **info, "analysis_fps": FPS, "sides_swapped": sides["swapped"],
             "feedback": {**split_for_app(fb.text, findings), "source": fb.source,
-                         "llm_draft": fb.draft, "llm_rejected_reasons": fb.draft_report.reasons()
+                         "llm_draft": fb.draft, "llm_error": llm_error, "llm_rejected_reasons": fb.draft_report.reasons()
                          if fb.draft_report is not None and fb.source != "llm" else []},
             "findings": [f.to_dict() for f in findings],
             "skipped_checks": list(self.engine.skipped),
@@ -218,14 +224,15 @@ def main() -> None:
     ap.add_argument("--llm-model")
     ap.add_argument("--api-key-env", default="API_KEY")
     ap.add_argument("--env-file", default=str(ROOT / ".env"))
+    ap.add_argument("--llm-cache", default=str(ROOT / "outputs" / "app_llm_cache.jsonl"), help="file that remembers model replies per prompt, or 'off'")
     args = ap.parse_args()
     llm = None
     if args.llm:
         load_env_file(args.env_file)
         if not (args.base_url and args.llm_model):
             raise SystemExit("--llm needs --base-url and --llm-model")
-        llm = LLMClient(args.base_url, args.llm_model, args.api_key_env,
-                        cache_path=ROOT / "outputs" / "app_llm_cache.jsonl")
+        llm = LLMClient(args.base_url, args.llm_model, args.api_key_env, timeout=20, max_attempts=1, max_wait_s=8,   # answer a person within seconds, then fall back
+                        cache_path=None if args.llm_cache == "off" else args.llm_cache)
     if not Path(args.thresholds).exists():
         raise SystemExit(f"{args.thresholds} not found: run scripts/pillar2_detectors.py first")
     app = App(Path(args.thresholds), llm)

@@ -115,7 +115,7 @@ body.is-live{height:100dvh;overflow:hidden} body.is-live .top{display:none} body
 .result{max-width:640px;margin:0 auto}
 .rplate{margin-top:14px;border:1px solid var(--rule);background:var(--paper-2);cursor:pointer;box-shadow:0 22px 70px -30px var(--glow)} .rplate canvas{display:block;width:100%;height:min(27dvh,330px);min-height:150px}
 .said{margin-top:18px;font:400 clamp(21px,5.7vw,30px)/1.45 "Text";padding:4px 0 4px 18px;border-left:6px solid transparent;border-image:linear-gradient(to top,var(--s0),var(--s2),var(--s4),var(--s5)) 1}
-@media (max-width:620px){#h-result{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} .said{font-size:clamp(19px,5.4vw,28px);line-height:1.4;margin-top:12px} .rplate{margin-top:6px}}
+@media (max-width:620px){.rplate canvas{height:min(23dvh,330px);min-height:140px} #h-result{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} .said{font-size:clamp(19px,5.4vw,28px);line-height:1.4;margin-top:12px} .rplate{margin-top:6px}}
 .basis{margin-top:12px;font-size:15px;color:var(--ink-2)}
 
 /* ---------- clinician workspace ---------- */
@@ -163,6 +163,20 @@ body.is-live .ribbon{display:none}
 .count .n{background:var(--ramp);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 .stage .tint{position:absolute;inset:0;background:var(--tint);mix-blend-mode:color;opacity:var(--tint-op);pointer-events:none}
 .legend{position:absolute;left:12px;top:10px;z-index:2;display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink-2);background:color-mix(in srgb,var(--paper-2) 80%,transparent);padding:2px 8px} .legend i{display:block;width:78px;height:6px;background:var(--ramp)}
+/* language-model wording, tappable sentences and the moment sheet */
+.shead .ctl{display:grid;gap:8px;justify-items:end} .wnote{color:var(--ink-2);font-size:14px;margin-top:4px;max-width:46em} .strict button:disabled{opacity:.4;cursor:not-allowed}
+.said .tap{display:inline;font:inherit;color:inherit;text-align:left;cursor:pointer;border-bottom:2px dotted var(--s3);transition:background .2s} .said .tap:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.said .ts{color:var(--accent);border-bottom:2px solid currentColor;padding:0 2px;white-space:nowrap;font-variant-numeric:tabular-nums} .said .ts::before{content:"";display:inline-block;width:0;height:0;border-left:.48em solid currentColor;border-top:.3em solid transparent;border-bottom:.3em solid transparent;margin-right:.22em;vertical-align:.06em}
+.mvid{margin-top:12px;display:flex;justify-content:center;background:#05060a;border:1px solid var(--rule);box-shadow:0 18px 60px -30px var(--glow)} .mvid .box{position:relative;aspect-ratio:var(--ar,4/3);width:min(100%,calc(min(50dvh,440px) * (var(--ar,4/3))))} .mvid .box.mirror{transform:scaleX(-1)}
+.mvid video,.mvid canvas{position:absolute;inset:0;width:100%;height:100%;display:block} .mvid video{object-fit:contain} .mnote{margin-top:8px;font-size:13px;color:var(--ink-2)}
+.taphint{margin-top:10px;font-size:14px;color:var(--ink-2);display:flex;align-items:center;gap:8px} .taphint::before{content:"";width:0;height:0;border-left:9px solid var(--s3);border-top:6px solid transparent;border-bottom:6px solid transparent;flex:none}
+.draft{margin-top:2px;font-size:14px} .draft summary{cursor:pointer;color:var(--ink-2);min-height:32px;display:list-item;list-style-position:inside} .draft p{margin:6px 0 0;padding-left:12px;border-left:3px solid var(--s1)}
+.mback{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--paper) 72%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center}
+.msheet{width:min(100%,640px);max-height:92dvh;overflow:auto;background:var(--paper);border:1px solid var(--rule);border-bottom:0;box-shadow:0 -20px 80px -30px var(--glow);padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:sheetup .34s cubic-bezier(.2,.7,.2,1)}
+@keyframes sheetup{from{transform:translateY(100%)}}
+.mhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px} .mhead h2{font:700 24px/1.2 "Plate"} .mhead p{color:var(--ink-2);font-size:15px;margin-top:2px}
+.mplate{margin-top:12px;border:1px solid var(--rule);background:var(--paper-2);box-shadow:0 18px 60px -30px var(--glow)} .mplate canvas{display:block;width:100%;height:min(46dvh,420px)}
+.mctl{display:flex;align-items:center;gap:12px;margin-top:12px} .mctl input{flex:1;min-width:0;accent-color:var(--accent);height:32px} .mctl output{font:700 20px/1 "Plate";min-width:3.8em;text-align:right;font-variant-numeric:tabular-nums}
 .modelline.ready i{box-shadow:0 0 14px var(--accent)}
 .diag{position:absolute;left:8px;bottom:8px;margin:0;padding:3px 8px;background:var(--veil);color:var(--accent-text);font:500 12px/1.3 "Caption";z-index:3;white-space:pre} .diagbox{margin-top:14px;font-size:12px} .diagbox pre{margin:8px 0 0;padding:10px;background:var(--paper-2);color:var(--ink);overflow:auto;max-height:180px;white-space:pre-wrap;word-break:break-word}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -232,6 +246,7 @@ body.is-live .ribbon{display:none}
   <section class="screen result" id="s-result" aria-labelledby="h-result" hidden>
     <h1 id="h-result" tabindex="-1">Your feedback</h1>
     <div class="rplate" id="rplate" title="Tap to pause or play"><canvas id="pplate" aria-hidden="true"></canvas></div>
+    <p class="taphint" id="tapHint" hidden>Tap the underlined sentence to see that moment.</p>
     <p class="said" id="patientText"></p>
     <p class="basis">Feedback is based only on what was measured.</p>
     <div class="diagbox" id="diagBox" hidden><button class="link" id="diagCopy">Copy report</button><pre id="diagOut"></pre></div>
@@ -242,8 +257,8 @@ body.is-live .ribbon{display:none}
   <!-- clinician workspace -->
   <section class="screen" id="s-clinician" aria-labelledby="h-clin" hidden>
     <div class="sheet">
-      <header class="shead"><div><h1 id="h-clin" tabindex="-1">Clinician view</h1><p id="clinMeta"></p></div>
-        <div class="strict" id="seg" role="radiogroup" aria-label="Strictness"></div></header>
+      <header class="shead"><div><h1 id="h-clin" tabindex="-1">Clinician view</h1><p id="clinMeta"></p><p class="wnote" id="wnote"></p></div>
+        <div class="ctl"><div class="strict" id="seg" role="radiogroup" aria-label="Strictness"></div><div class="strict" id="wseg" role="radiogroup" aria-label="Feedback wording"></div></div></header>
       <div class="sents" id="sents"></div>
       <section class="cplate" id="cplate"><div class="legend cap" aria-hidden="true">earlier<i></i>later in the set</div><div class="vsw" id="vsw" role="group" aria-label="Replay layout"><button data-v="stack" aria-pressed="true">Stack</button><button data-v="seq" aria-pressed="false">Sequence</button></div><canvas id="replay" aria-label="Skeleton replay of the selected repetition with three ghost poses"></canvas></section>
       <section class="cwave" id="cwave"><div class="transport"><button id="rpPlay">Play</button><output id="rpOut"></output></div>
@@ -253,6 +268,15 @@ body.is-live .ribbon{display:none}
   </section>
 </main>
 <div class="sr-only" id="announce" aria-live="polite"></div>
+<div class="mback" id="moment" hidden>
+  <div class="msheet" role="dialog" aria-modal="true" aria-labelledby="momTitle">
+    <div class="mhead"><div><h2 id="momTitle">That moment</h2><p id="momWhen"></p></div><button class="link" id="momClose">Close</button></div>
+    <div class="mvid" id="mvid" hidden><div class="box" id="mbox"><video id="momVideo" playsinline muted preload="auto"></video><canvas id="momOverlay" aria-hidden="true"></canvas></div></div>
+    <div class="mplate" id="mplate"><canvas id="momCanvas" role="img" aria-label="Your movement in that repetition, drawn as exposures and the path of your wrists"></canvas></div>
+    <div class="mctl"><button class="link" id="momPlay">Pause</button><input type="range" id="momScrub" min="0" max="1000" value="0" aria-label="Move through the repetition"><output id="momTime">0.0 s</output></div>
+    <p class="mnote" id="momNote" hidden>This video is only on this device. It is deleted when you record again or close the page.</p>
+  </div>
+</div>
 
 <script type="module">
 // ---------------------------------------------------------------- config (unchanged from the starter)
@@ -283,7 +307,7 @@ const dpr = () => Math.min(window.devicePixelRatio || 1, 2.5);
 const state = {landmarker: null, model: "loading", modelSrc: null, modelErr: "", source: null, stream: null, running: false, loopId: 0,
   detErr: 0, recording: false, phase: "gate", frames: [], lastTs: -1, armMax: {l: 0, r: 0}, rep: null, vis: 0, found: false, hipsOk: true,
   exercise: "ELK", strictness: "standard", health: null, result: null, screen: "choose", lastUi: 0, recStart: 0, sim: null, rp: null, sel: null,
-  diag: new URLSearchParams(location.search).has("diag"), delegate: null, det: {ms: 0, n: 0, t0: 0, fps: 0, sum: 0, cnt: 0}, lastDiag: 0, trail: [], wr: [], pulse: null, lastSnap: 0, lastFrameMs: -1, view: "stack", k: 1, tag: {bend: "–", arm: "–", armL: "–", armR: "–"}, mirrorOn: true};
+  useLlm: (() => { try { return localStorage.getItem("rf-llm") === "1"; } catch (e) { return false; } })(), diag: new URLSearchParams(location.search).has("diag"), delegate: null, det: {ms: 0, n: 0, t0: 0, fps: 0, sum: 0, cnt: 0}, lastDiag: 0, trail: [], wr: [], pulse: null, lastSnap: 0, lastFrameMs: -1, view: "stack", k: 1, tag: {bend: "–", arm: "–", armL: "–", armR: "–"}, mirrorOn: true};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const announce = t => { $("announce").textContent = t; };
@@ -418,7 +442,7 @@ function go(name) {
   const was = state.screen; state.screen = name;
   if (name !== "session") { stopCamera(); setLive(false); stopDemo(); }
   if (name !== "choose") stopRows(); else if (state.health) startRows();
-  if (name !== "analysing") stopDev(); if (name !== "result") stopPlate();
+  if (name !== "analysing") stopDev(); if (name !== "result") stopPlate(); closeMoment();
   if (name !== "clinician" && state.rp) state.rp.playing = false;
   $("main").classList.toggle("wide", name === "clinician"); document.body.classList.toggle("wide-page", name === "clinician");
   updateHeader();
@@ -569,12 +593,34 @@ async function startCamera() {
 }
 function loadFile(file) {
   camError(null); stopCamera();
-  video.src = URL.createObjectURL(file); video.loop = false; state.source = "file"; state.mirrorOn = false; $("stage").classList.remove("mirror");
+  if (state.fileUrl && state.fileUrl !== state.vid?.url && state.fileUrl !== state.nextVid?.url) URL.revokeObjectURL(state.fileUrl);
+  state.fileUrl = URL.createObjectURL(file); video.src = state.fileUrl; video.loop = false; state.source = "file"; state.mirrorOn = false; $("stage").classList.remove("mirror");
   video.onloadeddata = () => { video.currentTime = 0; enterLive(); };
   video.onerror = () => camError("That video couldn't be opened. Try another file.");
 }
+// ---------------------------------------------------------------- a copy of the set's video, held in this tab's memory only and never uploaded, so a time in the feedback can be watched
+const VID = {rec: null, chunks: [], t0: 0};
+function startLocalVideo() {
+  dropLocalVideo(); if (!state.stream || typeof MediaRecorder === "undefined") return;
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => MediaRecorder.isTypeSupported?.(m));
+  try { VID.rec = new MediaRecorder(state.stream, {...(mime ? {mimeType: mime} : {}), videoBitsPerSecond: 2500000}); } catch (e) { VID.rec = null; return; }
+  VID.rec.ondataavailable = e => { if (e.data && e.data.size) VID.chunks.push(e.data); };
+  VID.t0 = performance.now(); VID.rec.onstart = () => { VID.t0 = performance.now(); };
+  try { VID.rec.start(1000); } catch (e) { VID.rec = null; }
+}
+function finishLocalVideo() {                // resolves to a blob: URL for this tab, or null when there is no video
+  const r = VID.rec; VID.rec = null; if (!r || r.state === "inactive") { VID.chunks = []; return Promise.resolve(null); }
+  return new Promise(res => {
+    const t = setTimeout(() => res(null), 3000);
+    r.onstop = () => { clearTimeout(t); const b = new Blob(VID.chunks, {type: (r.mimeType || "video/webm").split(";")[0]}); VID.chunks = []; res(b.size ? URL.createObjectURL(b) : null); };
+    try { r.stop(); } catch (e) { clearTimeout(t); res(null); }
+  });
+}
+function dropLocalVideo() { const r = VID.rec; VID.rec = null; VID.chunks = []; if (r && r.state !== "inactive") { r.ondataavailable = null; r.onstop = null; try { r.stop(); } catch (e) {} } }
+function releaseVid(v) { if (v && v.own) URL.revokeObjectURL(v.url); }
+function setSetVideo(v) { if (state.vid && state.vid.url !== v?.url) releaseVid(state.vid); state.vid = v; const m = $("momVideo"); if (m && !v) { m.removeAttribute("src"); delete m.dataset.url; m.load(); } }
 function stopCamera() {
-  state.running = false; state.loopId++; state.recording = false;
+  dropLocalVideo(); state.running = false; state.loopId++; state.recording = false;
   if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
   video.pause(); video.srcObject = null; if (state.source === "file") video.removeAttribute("src");
   state.found = false; state.vis = 0; clearInterval(state.cd);
@@ -620,10 +666,11 @@ function beginRecording() {
   state.frames = []; state.lastFrameMs = -1; state.det.sum = 0; state.det.cnt = 0; state.recording = true; state.recStart = performance.now(); state.armMax = {l: 0, r: 0}; lastReps = -1; tally(0);
   state.rep = {count: 0, lo: Infinity, hi: -Infinity, up: false, leans: []}; state.tag = {bend: "–", arm: "–", armL: "–", armR: "–"};
   state.phase = "recording"; refreshUi(true); announce("Recording"); shutter();
+  releaseVid(state.nextVid); state.nextVid = null; if (state.source === "camera") startLocalVideo();
   if (state.source === "file") { video.onended = () => state.recording && stopRecording(); video.currentTime = 0; video.play(); }
 }
 function cancelRecording() {
-  clearInterval(state.cd); $("veil").hidden = true; state.recording = false; state.rep = null;
+  clearInterval(state.cd); $("veil").hidden = true; state.recording = false; state.rep = null; dropLocalVideo();
   if (state.phase === "countdown" || state.phase === "recording") { state.phase = state.running ? "setup" : "gate"; refreshUi(true); }
 }
 async function stopRecording() {
@@ -631,13 +678,15 @@ async function stopRecording() {
   state.recording = false; if (state.source === "file") video.pause(); shutter();
   const fr = state.frames, secs = fr.length > 1 ? (fr.at(-1).t_ms - fr[0].t_ms) / 1000 : 0;
   state.phase = "setup"; state.rep = null;
-  if (secs < MIN_SET_S || fr.length < MIN_SET_S * 5) return showError("That set was too short. Record at least a few seconds: 3 to 5 full repetitions works best.", false);
+  const file = state.source === "file", url = file ? state.fileUrl : await finishLocalVideo();
+  releaseVid(state.nextVid); state.nextVid = url && fr.length ? {url, own: !file, mirror: !file && state.mirrorOn, offset: file ? fr[0].t_ms / 1000 : (fr[0].t_ms - VID.t0) / 1000} : null;
+  if (secs < MIN_SET_S || fr.length < MIN_SET_S * 5) { releaseVid(state.nextVid); state.nextVid = null; return showError("That set was too short. Record at least a few seconds: 3 to 5 full repetitions works best.", false); }
   await submit(fr, {width: canvas.width, height: canvas.height}, state.strictness, true);
 }
 
 // ---------------------------------------------------------------- server (unchanged API)
 async function callServer(frames, {width, height}, strictness) {
-  const body = {exercise: state.exercise, strictness, use_llm: false, width, height, mirrored: false, frames};
+  const body = {exercise: state.exercise, strictness, use_llm: !!(state.useLlm && state.health?.llm), width, height, mirrored: false, frames};   // the language model is optional and clinician-chosen; the server falls back to the template
   let r, j;
   try { r = await fetch("/api/session", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
   catch { throw new Error("We couldn't reach the app server. Check that it is running and that you're on the same network."); }
@@ -656,6 +705,7 @@ async function submit(frames, dims, strictness, fresh) {
   try {
     const j = await callServer(frames, dims, strictness);
     state.result = {...j, frames, width: dims.width, height: dims.height}; state.strictness = strictness;
+    if (fresh) { setSetVideo(state.nextVid || null); state.nextVid = null; }   // the video belongs to this set only
     renderResult(); go("result");
   } catch (e) { showError(e.message, true); }
 }
@@ -663,7 +713,18 @@ async function submit(frames, dims, strictness, fresh) {
 // ---------------------------------------------------------------- result (patient)
 function renderResult() {
   const j = state.result, fb = j.feedback;
-  $("patientText").textContent = fb.text;                      // exactly the server's text, nothing added
+  const el = $("patientText"), tapFor = x => x.cites.map(id => j.findings.find(f => f.id === id)).find(f => f && f.status === "error" && hasWin(f));
+  el.textContent = "";                                          // exactly the server's text, nothing added; a time in it (template or language model) opens that moment, and a sentence about a mistake without a time opens it as a whole
+  let times = 0, whole = 0;
+  if (fb.sentences.length && fb.sentences.map(x => x.text).join(" ") === fb.text) fb.sentences.forEach((x, i) => {
+    if (i) el.append(" "); const f = tapFor(x);
+    if (timesIn(x.text).length) times += appendWithTimes(el, x.text, f);
+    else if (f) { const b = document.createElement("button"); b.className = "tap"; b.textContent = x.text; b.dataset.f = f.id; b.setAttribute("aria-haspopup", "dialog"); el.append(b); whole++; }
+    else el.append(x.text);
+  });
+  else times = appendWithTimes(el, fb.text, null);
+  $("tapHint").hidden = !(times || whole);
+  $("tapHint").textContent = times ? (state.vid ? "Tap a time to watch that moment of your video." : "Tap a time to see that moment.") : "Tap the underlined sentence to see that moment.";
   $("btnClin").hidden = !j.findings.length;
   showDiag(); announce(fb.text);
 }
@@ -672,14 +733,41 @@ function renderResult() {
 const pct = x => Math.round(100 * x) + "%";
 const niceScale = v => { for (const m of [1, 2, 2.5, 5, 10]) for (let p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1e-9))) - 1); p <= Math.pow(10, Math.ceil(Math.log10(Math.max(v, 1e-9)))); p *= 10) { const step = m * p, n = Math.ceil(v / step - 1e-9); if (n >= 3 && n <= 6) return {step, max: n * step, n}; } return {step: v / 3, max: v, n: 3}; };
 const niceMax = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+// times as people and the language model write them: "4.1–8 s", "4 to 8 s", "4.1 s - 8 s", "at 5.2 s", "around 6 seconds"
+const TS = /(\d+(?:\.\d+)?)\s*(?:s\s*)?(?:–|—|-|to)\s*(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds)\b|(?<=\b(?:at|around|near|about)\s+)(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds)\b/g;
+const setSecs = () => { const fr = state.result?.frames || []; return fr.length > 1 ? (fr.at(-1).t_ms - fr[0].t_ms) / 1000 : 0; };
+function timesIn(text) {
+  const dur = setSecs(), out = [];
+  for (const m of text.matchAll(TS)) { const a = +(m[1] ?? m[3]), b = m[2] != null ? +m[2] : null; if (a > dur + 0.5 || (b != null && (b < a || b > dur + 1))) continue; out.push({m, a, b}); }
+  return out;
+}
+function appendWithTimes(el, text, f) {
+  let i = 0; const hits = timesIn(text);
+  for (const {m, a, b} of hits) {
+    el.append(text.slice(i, m.index)); const t = document.createElement("button"); t.className = "tap ts"; t.textContent = m[0]; t.dataset.a = a; if (b != null) t.dataset.b = b; if (f) t.dataset.f = f.id;
+    t.setAttribute("aria-haspopup", "dialog"); t.setAttribute("aria-label", `${m[0]}: watch this moment`); el.append(t); i = m.index + m[0].length;
+  }
+  el.append(text.slice(i)); return hits.length;
+}
 const hasWin = f => Number.isFinite(f.start_s) && Number.isFinite(f.end_s);
 const fval = (f, v) => f.quotable && v !== null && v !== undefined && Number.isFinite(v) ? `${+(+v).toFixed(f.unit === "°" ? 0 : 1)}${f.unit === "°" ? "°" : " " + f.unit}` : "";
 const statusWord = f => ({error: "Error", borderline: "Borderline", ok: "On track"}[f.status] || f.status) + (f.severity ? `, ${f.severity}` : "");
 
+function renderWording(fb) {
+  const has = !!state.health.llm;
+  $("wseg").innerHTML = `<span class="cap">Wording</span><button role="radio" aria-checked="${!state.useLlm}" data-w="template">Template</button><button role="radio" aria-checked="${state.useLlm}" data-w="llm" ${has ? "" : "disabled"}>Language model</button>`; $("wseg").classList.remove("busy");
+  const rej = fb.llm_rejected_reasons || [];
+  $("wnote").textContent = state.useLlm && !has ? "The language model is switched on, but this server was started without --llm, so the template wording is used."
+    : fb.source === "llm" ? "Written by a language model, then checked sentence by sentence against the measurements."
+    : fb.llm_error ? `Template wording. The language model could not be used: ${fb.llm_error}`
+    : fb.source === "template" ? `Template wording. The language model's draft was rejected by the claim checker${rej.length ? " (" + rej.join(", ") + ")" : ""}.`
+    : has ? "Template wording. Choose Language model to have the model write it and the claim checker verify it." : "Template wording. For language-model wording, start the server with --llm (see the README).";
+}
+const draftHtml = () => { const fb = state.result.feedback; return fb.llm_draft ? `<details class="draft"><summary>Language-model draft${fb.source === "llm" ? "" : " (not used)"}</summary><p>${esc(fb.llm_draft)}</p></details>` : ""; };
 function renderClinician() {
   const j = state.result, fb = j.feedback, fx = j.findings;
   $("h-clin").textContent = EXNAME(j.exercise);
-  $("clinMeta").textContent = `${j.duration_s} s, person found ${pct(j.person_found)}, wording from ${fb.source.replace("_", " ")}` + (fb.llm_rejected_reasons.length ? ` (draft rejected: ${fb.llm_rejected_reasons.join(", ")})` : "") + ".";
+  $("clinMeta").textContent = `${j.duration_s} s, person found ${pct(j.person_found)}.`; renderWording(fb);
   $("seg").innerHTML = `<span class="cap">Strictness</span>` + state.health.strictness.map(s => `<button role="radio" aria-checked="${s === state.strictness}" data-s="${s}">${cap(s)}</button>`).join("");
   $("seg").classList.remove("busy");
   $("sents").innerHTML = fb.sentences.map(s => `<button class="sent" data-cites="${s.cites.join(",")}">${esc(s.text)}</button>`).join("") || `<p class="said" style="font-size:22px">${esc(fb.text)}</p>`;
@@ -712,7 +800,7 @@ function renderDetails(f) {
   $("det").innerHTML = `${sw}<div><h2>${esc(cap(f.issue))}. ${statusWord(f)}.</h2><div class="sub">${esc(cap(f.measure_label))}${f.quotable ? "" : ": measured, not quoted as a number"}</div>${win ? `<div class="sub">${win}</div>` : ""}</div>
     ${rulerSvg(f)}${f.status === "borderline" ? `<p class="ev">Just past the threshold: shown here only, never to the patient.</p>` : ""}
     ${ev.loso_sensitivity !== undefined ? `<p class="ev"><b>On people it was not tuned on:</b> catches ${pct(ev.loso_sensitivity)} of clinician-marked errors and leaves ${pct(ev.loso_specificity)} of correct sets alone.${ev.kappa_system_A !== undefined ? ` Agreement with clinician A is ${(+ev.kappa_system_A).toFixed(2)} and with B ${(+ev.kappa_system_B).toFixed(2)} (kappa); the two clinicians agree with each other at ${(+ev.kappa_clinicians).toFixed(2)}.` : ""}</p>` : ""}
-    <p class="fine">Measurements to support a clinician's judgement, not a diagnosis.</p>`;
+    ${draftHtml()}<p class="fine">Measurements to support a clinician's judgement, not a diagnosis.</p>`;
 }
 
 // ---- replay: skeleton only, drawn from the landmarks held in memory; three ghost poses mark moments of the selected repetition
@@ -814,6 +902,93 @@ $("seg").addEventListener("click", async e => {
     state.result = {...j, frames: R.frames, width: R.width, height: R.height}; state.strictness = b.dataset.s; renderClinician(); renderResult();
     announce(`Strictness ${b.dataset.s}. Patient text updated.`);
   } catch (err) { seg.classList.remove("busy"); announce(err.message); $("clinMeta").textContent = err.message + " Your recording is kept; try again."; }
+});
+
+$("wseg").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return; const want = b.dataset.w === "llm"; if (want === state.useLlm) return;
+  state.useLlm = want; try { localStorage.setItem("rf-llm", want ? "1" : "0"); } catch (err) {}
+  const R = state.result, w = $("wseg"); w.classList.add("busy");
+  try {
+    const j = await callServer(R.frames, {width: R.width, height: R.height}, state.strictness);
+    state.result = {...j, frames: R.frames, width: R.width, height: R.height}; renderClinician(); renderResult(); announce(`Wording: ${want ? "language model" : "template"}. Patient text updated.`);
+  } catch (err) { state.useLlm = !want; w.classList.remove("busy"); renderWording(R.feedback); announce(err.message); $("wnote").textContent = err.message + " Your recording is kept; try again."; }
+});
+
+// ---------------------------------------------------------------- the moment sheet: tap a sentence about a mistake and that repetition opens, drawn from the person's own landmarks
+const MOM = {on: false, raf: 0, seg: [], v: null, f: null, pos: 0, dur: 1, playing: false, last: 0, from: null, video: false, v0: 0, v1: 0, a: 0, b: 0, all: null, ready: null};
+const fmtS = x => String(+(+x).toFixed(1));
+function videoReady(v) {                     // MediaRecorder WebM has no duration until the end is read; seeking past it once fixes that
+  return new Promise(res => {
+    let done = false; const fin = ok => { if (done) return; done = true; clearTimeout(t); v.removeEventListener("loadedmetadata", meta); res(ok); };
+    const t = setTimeout(() => fin(v.readyState >= 1), 4000);
+    const meta = () => {
+      if (Number.isFinite(v.duration)) return fin(true);
+      const tu = () => { v.removeEventListener("timeupdate", tu); fin(true); }; v.addEventListener("timeupdate", tu); v.currentTime = 1e101;
+    };
+    v.onerror = () => fin(false);
+    if (v.readyState >= 1) meta(); else v.addEventListener("loadedmetadata", meta);
+  });
+}
+function openMoment(btn) {
+  const R = state.result, f = btn.dataset.f ? R.findings.find(x => x.id === btn.dataset.f) : null;
+  let a, b, label;
+  if (btn.dataset.a != null) { a = +btn.dataset.a; b = btn.dataset.b != null ? +btn.dataset.b : null; }
+  else if (f && hasWin(f)) { a = f.start_s; b = f.end_s; } else return;
+  if (b == null) { label = `Your set at ${fmtS(a)} s.`; b = a + 2.5; }
+  else label = f && Math.abs(a - f.start_s) < 0.6 && Math.abs(b - f.end_s) < 0.6 ? `The repetition from ${fmtS(a)} to ${fmtS(b)} s of your set.` : `Your set from ${fmtS(a)} to ${fmtS(b)} s.`;
+  const V = state.vid, seg = framesSeg(R.frames, R.width, R.height, a, b);
+  if (!V && seg.length < 2) return;
+  Object.assign(MOM, {on: true, f, a, b, seg, v: seg.length > 1 ? viewOf(seg) : null, pos: 0, dur: Math.max(seg.length > 1 ? seg.at(-1).t - seg[0].t : b - a, 0.01), playing: !reduced.matches, last: performance.now(), from: btn, video: !!V});
+  $("momWhen").textContent = label; $("momPlay").textContent = MOM.playing ? "Pause" : "Play"; $("momNote").hidden = !V;
+  $("mvid").hidden = !V; $("mplate").hidden = !!V;
+  $("moment").hidden = false; document.body.style.overflow = "hidden"; $("momClose").focus(); cancelAnimationFrame(MOM.raf);
+  if (V) {
+    const vid = $("momVideo"); MOM.v0 = Math.max(0, a + V.offset); MOM.v1 = b + V.offset + 0.3; MOM.dur = MOM.v1 - MOM.v0;
+    $("mbox").classList.toggle("mirror", !!V.mirror);
+    if (vid.dataset.url !== V.url) { vid.dataset.url = V.url; vid.src = V.url; MOM.ready = videoReady(vid); }
+    MOM.ready.then(ok => {
+      if (!MOM.on || !MOM.video) return; if (!ok) return momFallback();
+      const ov = $("momOverlay"), W = vid.videoWidth || R.width, H = vid.videoHeight || R.height;
+      $("mbox").style.setProperty("--ar", `${W} / ${H}`); ov.width = W; ov.height = H; MOM.all = framesSeg(R.frames, W, H);
+      vid.currentTime = MOM.v0; if (MOM.playing) vid.play().catch(() => { MOM.playing = false; $("momPlay").textContent = "Play"; });
+    });
+  }
+  momStep(performance.now());
+}
+function momFallback() {                     // the video could not be played here: show the drawn replay instead
+  MOM.video = false; $("mvid").hidden = true; $("mplate").hidden = false; $("momNote").hidden = true;
+  if (MOM.seg.length < 2) closeMoment(); else MOM.v = MOM.v || viewOf(MOM.seg);
+}
+function closeMoment() { if (!MOM.on) return; MOM.on = false; cancelAnimationFrame(MOM.raf); $("momVideo").pause(); $("moment").hidden = true; document.body.style.overflow = ""; MOM.from?.focus?.(); }
+function momStep(now) {
+  if (!MOM.on) return;
+  if (MOM.video) { const v = $("momVideo"); if (MOM.all && (v.currentTime > MOM.v1 || v.ended)) { v.currentTime = MOM.v0; if (MOM.playing) v.play().catch(() => {}); } drawVideoMoment(); }
+  else { if (MOM.playing) { MOM.pos += (now - MOM.last) / 1000 * 0.6; if (MOM.pos > MOM.dur + 0.5) MOM.pos = 0; } drawMoment(); }
+  MOM.last = now; MOM.raf = requestAnimationFrame(momStep);
+}
+function drawVideoMoment() {
+  const v = $("momVideo"), ov = $("momOverlay"), g = ov.getContext("2d"), t = v.currentTime - state.vid.offset;
+  g.clearRect(0, 0, ov.width, ov.height); MOM.pos = Math.max(0, Math.min(MOM.dur, v.currentTime - MOM.v0));
+  if (MOM.all && MOM.all.length) {
+    let lo = 0, hi = MOM.all.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (MOM.all[m].t < t) lo = m + 1; else hi = m; }
+    const q = [MOM.all[lo], MOM.all[lo - 1]].filter(Boolean).sort((x, y) => Math.abs(x.t - t) - Math.abs(y.t - t))[0];
+    if (q && Math.abs(q.t - t) < 0.3) drawSkeleton(g, q.P, Math.max(0.05, ov.clientWidth / ov.width));
+  }
+  $("momScrub").value = Math.round(1000 * MOM.pos / MOM.dur); $("momTime").textContent = `${Math.max(0, t).toFixed(1)} s`;
+}
+function drawMoment() {
+  const [W, H, g] = fit($("momCanvas")), seg = MOM.seg, f2 = fitV(MOM.v, W, H, 0.14, 0.08, 0.1); plateBg(g, W, H, MOM.v, f2); drawPaths(g, seg, f2, 1, 3.2);
+  const n = 5; for (let i = 0; i < n; i++) poseOn(g, seg[Math.round(i * (seg.length - 1) / (n - 1))].P, f2, {col: spec(i / (n - 1)), w: 2.3, a: 0.55});
+  const cur = frameAt({seg}, MOM.pos); poseOn(g, cur.P, f2, {col: C.core, w: 3.8, joints: C.accent, glow: C.accent});
+  $("momScrub").value = Math.round(1000 * Math.min(MOM.pos, MOM.dur) / MOM.dur); $("momTime").textContent = `${(seg[0].t + Math.min(MOM.pos, MOM.dur)).toFixed(1)} s`;
+}
+$("patientText").addEventListener("click", e => { const b = e.target.closest(".tap"); if (b) openMoment(b); });
+$("momClose").onclick = closeMoment; $("moment").addEventListener("click", e => { if (e.target === $("moment")) closeMoment(); });
+$("momPlay").onclick = () => { MOM.playing = !MOM.playing; MOM.last = performance.now(); $("momPlay").textContent = MOM.playing ? "Pause" : "Play"; if (MOM.video) { const v = $("momVideo"); if (MOM.playing) { if (v.currentTime >= MOM.v1 - 0.05) v.currentTime = MOM.v0; v.play().catch(() => {}); } else v.pause(); } };
+$("momScrub").oninput = e => { MOM.playing = false; $("momPlay").textContent = "Play"; MOM.pos = MOM.dur * e.target.value / 1000; if (MOM.video) { const v = $("momVideo"); v.pause(); v.currentTime = MOM.v0 + MOM.pos; } };
+addEventListener("keydown", e => {
+  if (!MOM.on) return; if (e.key === "Escape") { closeMoment(); return; }
+  if (e.key === "Tab") { const els = [...$("moment").querySelectorAll("button,input")], i = els.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { els.at(-1).focus(); e.preventDefault(); } else if (!e.shiftKey && i === els.length - 1) { els[0].focus(); e.preventDefault(); } }
 });
 
 // ---------------------------------------------------------------- strobe trail, exercise demo and plates (all drawn from landmarks held in memory)
@@ -1032,7 +1207,7 @@ $("btnRec").onclick = onRecordClick;
 $("btnAgain").onclick = recordAgain;
 $("btnOther").onclick = () => go("choose");
 $("btnClin").onclick = () => { go("clinician"); renderClinician(); };
-$("btnRetry").onclick = () => state.pending && submit(state.pending.frames, state.pending.dims, state.pending.strictness);
+$("btnRetry").onclick = () => state.pending && submit(state.pending.frames, state.pending.dims, state.pending.strictness, true);
 $("btnRerecord").onclick = recordAgain;
 
 async function init() {
@@ -1050,7 +1225,7 @@ async function init() {
   }
   updateHeader();
 }
-window.__rehab = {state, diagReport, PP, DEV, DEMO, ROWS, submit, go, trackingFailed, enterLive, enterGate, renderResult, renderClinician, chooseExercise};   // test hooks
+window.__rehab = {state, MOM, VID, setSetVideo, diagReport, PP, DEV, DEMO, ROWS, submit, go, trackingFailed, enterLive, enterGate, renderResult, renderClinician, chooseExercise};   // test hooks
 init();
 </script>
 </body>
