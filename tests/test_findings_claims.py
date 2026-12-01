@@ -181,6 +181,8 @@ def test_checker_rejects_invented_claims():
         rep = check(text, f)
         assert not rep.ok and any(r.startswith(reason) for r in rep.reasons()), (text, rep.reasons())
     assert check("Your left arm went up well. [F2]", f).ok                  # side backed by F2
+    assert check("Great job reaching the right height with your arms. [F2]", f).ok   # 'right' = correct (22 Nov)
+    assert not check("Lean further to the right. [F1]", f).ok
 
 
 def test_checker_catches_what_gpt_oss_20b_wrote_on_20_nov():

@@ -33,6 +33,37 @@ def _reaching_side(m: dict) -> str:
     return max(p95, key=lambda s: p95[s] if np.isfinite(p95[s]) else -1e9)
 
 
+def tier_signals(bp: np.ndarray, measures: dict | None = None) -> dict:
+    """Per-frame signals for the measured and counted exercises (24 Nov; see rehabform.exercises).
+
+      arm      elevation of the arm(s) that move (both: their mean), degrees
+      bend     sideways trunk tilt away from the first second's posture, degrees
+      hip_up   hip height above its median, in torso lengths (standing up = peaks)
+      hip_down the opposite (squat depth = peaks)
+      turn     1 - shoulder width / its 95th percentile (turning the upper body = peaks; no depth used)
+    """
+    m = measures if measures is not None else {k: v for k, (v, _ok) in compute_all(bp).items()}
+    P = bp[..., :2]
+    el = {s: m[f"arm_elevation_{s}"] for s in "lr"}
+    moving = [s for s in "lr" if np.isfinite(_p(el[s], 95)) and _p(el[s], 95) > 45]
+    if moving:
+        arm = np.nanmean(np.stack([el[s] for s in moving]), axis=0) if len(moving) == 2 else el[moving[0]]
+    else:
+        arm = np.full(len(bp), np.nan)
+    lean = m["trunk_lean"]
+    lean0 = np.nanmedian(lean[: max(3, int(FPS))])
+    mid_sh = (P[:, L_SH] + P[:, R_SH]) / 2
+    mid_hip = (P[:, L_HIP] + P[:, R_HIP]) / 2
+    torso = float(np.nanmedian(np.linalg.norm(mid_sh - mid_hip, axis=1)))
+    hip_y = mid_hip[:, 1]
+    hip_up = -(hip_y - np.nanmedian(hip_y)) / torso if torso > 0 else np.full(len(bp), np.nan)
+    sw = np.linalg.norm(P[:, L_SH] - P[:, R_SH], axis=1)
+    ref = _p(sw, 95)
+    turn = 1 - sw / ref if np.isfinite(ref) and ref > 0 else np.full(len(bp), np.nan)
+    return {"arm": arm, "arm_sides": moving, "bend": np.abs(lean - lean0), "hip_up": hip_up,
+            "hip_down": -hip_up, "turn": turn}
+
+
 def series(bp: np.ndarray, measures: dict | None = None) -> dict[str, np.ndarray]:
     """Per-frame series, one per feature family (keys = feature names they feed)."""
     m = measures if measures is not None else {k: v for k, (v, _ok) in compute_all(bp).items()}
@@ -66,6 +97,7 @@ def series(bp: np.ndarray, measures: dict | None = None) -> dict[str, np.ndarray
         "wrist_height_p95": (sh_y - np.minimum(P[:, L_WR, 1], P[:, R_WR, 1])) / sw,
         "elbow_height_p95": (sh_y - (P[:, L_EL, 1] + P[:, R_EL, 1]) / 2) / sw,
         "_reaching_side": hi,
+        **{f"tier_{k}": v for k, v in tier_signals(bp, m).items() if k != "arm_sides"},
     }
 
 
@@ -169,3 +201,14 @@ def segment_reps(x: np.ndarray, fps: float = FPS, min_sep_s: float = 1.5,
         if s[p] - valley >= prom_frac * spread:
             reps.append((a, p, b))
     return reps
+
+
+def count_reps(x: np.ndarray, fps: float = FPS, min_sep_s: float = 1.5, min_amp: float = 0.0,
+               prom_frac: float = 0.3) -> list[tuple[int, int, int]]:
+    """``segment_reps`` plus an absolute size: a repetition must rise at least ``min_amp`` above the
+    higher of its two valleys, so a person standing still does not count noise as repetitions."""
+    reps = segment_reps(x, fps=fps, min_sep_s=min_sep_s, prom_frac=prom_frac)
+    if not reps or min_amp <= 0:
+        return reps
+    s = _smooth(x)
+    return [(a, p, b) for a, p, b in reps if s[p] - max(s[a:p + 1].min(), s[p:b + 1].min()) >= min_amp]

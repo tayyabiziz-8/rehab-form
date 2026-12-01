@@ -34,6 +34,9 @@ button.rec{background:var(--bad);border-color:var(--bad);color:#fff}
 .finding{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0} .finding.on{border-color:var(--accent)}
 .st{font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em} .st.error{color:var(--bad)} .st.ok{color:var(--good)} .st.borderline{color:var(--warn)}
 svg .line{fill:none;stroke:var(--accent);stroke-width:1.6} svg .rep{fill:var(--accent-soft)} svg .win{fill:none;stroke:var(--bad);stroke-width:1.5;stroke-dasharray:4 3}
+svg .tgt{stroke:var(--good);stroke-width:1.5;stroke-dasharray:6 4}
+.tier{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid currentColor;text-transform:uppercase;letter-spacing:.03em}
+.tier.checked{color:var(--good)} .tier.measured{color:var(--accent)} .tier.counted{color:var(--warn)}
 svg text{fill:var(--muted);font-size:10px}
 .replay{width:100%;aspect-ratio:4/3;background:var(--code);border-radius:8px;margin-top:8px}
 details summary{cursor:pointer;color:var(--muted);font-size:13px} pre{background:var(--code);padding:8px;border-radius:8px;overflow:auto;font-size:12px;max-height:260px}
@@ -46,6 +49,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px} pre{background
   <section class="panel">
     <div class="controls">
       <select id="exercise" aria-label="Exercise"></select>
+      <label class="muted" id="targetBox" style="font-size:13px;display:none">target <input id="target" type="number" min="5" step="5" style="width:64px"> °</label>
       <button id="btnCam" class="primary">Start camera</button>
       <label class="muted" style="font-size:13px">or video file <input id="file" type="file" accept="video/*"></label>
     </div>
@@ -56,6 +60,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px} pre{background
       <label class="muted" style="font-size:13px"><input type="checkbox" id="useLlm" disabled> language-model wording</label>
       <span class="legend muted"><i style="background:var(--left)"></i>left<i style="background:var(--right)"></i>right</span>
     </div>
+    <p class="muted" id="instruction" style="font-size:13px;margin:8px 0 0"></p>
     <div class="live" id="live"></div>
     <div id="msg" class="muted">Loading…</div>
   </section>
@@ -107,7 +112,10 @@ function measures(P) {
   const al = armElevation(P, L, R), ar = armElevation(P, R, L);
   state.armMax.l = Math.max(state.armMax.l, al.len); state.armMax.r = Math.max(state.armMax.r, ar.len);
   const sw = norm(sub(P[11], P[12])), shY = (P[11][1] + P[12][1]) / 2;
+  const hipY = (P[23][1] + P[24][1]) / 2, torso = Math.hypot((P[11][0] + P[12][0] - P[23][0] - P[24][0]) / 2, shY - hipY);
+  state.swMax = Math.max(state.swMax || 0, sw);
   return {
+    hipUp: -hipY / torso, turn: 1 - sw / state.swMax,                // counted exercises (24 Nov)
     armL: al.len >= 0.5 * state.armMax.l ? al.deg : NaN, armR: ar.len >= 0.5 * state.armMax.r ? ar.deg : NaN,
     elbowL: elbowFlexion(P, L), elbowR: elbowFlexion(P, R), lean: trunkLean(P),
     wristHeight: (shY - Math.min(P[15][1], P[16][1])) / sw,           // shoulder widths above the shoulders
@@ -115,8 +123,11 @@ function measures(P) {
 }
 
 // ---------------------------------------------------------------- live repetition counter (display only; the server segments for real)
-const REP_SIGNAL = {CTK: m => m.wristHeight, ELK: m => Math.abs(m.lean - (state.rep?.lean0 ?? m.lean)), RTK: m => (m.armL + m.armR) / 2};
-const REP_MIN_AMP = {CTK: 0.5, ELK: 8, RTK: 30};
+const armUp = m => Math.max(Number.isFinite(m.armL) ? m.armL : -Infinity, Number.isFinite(m.armR) ? m.armR : -Infinity);
+const bend = m => Math.abs(m.lean - (state.rep?.lean0 ?? m.lean));
+const REP_SIGNAL = {CTK: m => m.wristHeight, ELK: bend, RTK: m => (m.armL + m.armR) / 2,
+  ARM_SIDE: armUp, ARM_V: armUp, BEND_SIDE: bend, STS30: m => m.hipUp, SQUAT: m => -m.hipUp, ROTATE: m => m.turn};
+const REP_MIN_AMP = {CTK: 0.5, ELK: 8, RTK: 30, ARM_SIDE: 30, ARM_V: 30, BEND_SIDE: 5, STS30: 0.25, SQUAT: 0.12, ROTATE: 0.08};
 function repUpdate(m) {
   const ex = $("exercise").value, r = state.rep; if (!r) return;
   if (r.lean0 === undefined) { r.leans.push(m.lean); if (r.leans.length >= 10) r.lean0 = r.leans.slice().sort((a, b) => a - b)[5]; return; }
@@ -192,7 +203,7 @@ function begin(text) { state.running = true; $("btnRec").disabled = !state.landm
 
 // ---------------------------------------------------------------- recording and analysis
 function startRecording() {
-  state.frames = []; state.recording = true; state.armMax = {l: 0, r: 0}; state.rep = {count: 0, lo: Infinity, hi: -Infinity, up: false, leans: []};
+  state.frames = []; state.recording = true; state.armMax = {l: 0, r: 0}; state.swMax = 0; state.rep = {count: 0, lo: Infinity, hi: -Infinity, up: false, leans: []};
   $("btnRec").textContent = "Stop and analyse"; $("btnRec").classList.add("rec");
   if (state.source === "file") { video.currentTime = 0; video.play(); }
 }
@@ -204,8 +215,10 @@ async function stopRecording() {
 async function submit(frames, {width, height}) {
   const found = frames.filter(f => f.landmarks).length;
   msg(`Analysing ${frames.length} frames (person in ${Math.round(100 * found / Math.max(frames.length, 1))}%)…`);
-  const body = {exercise: $("exercise").value, strictness: $("strictness").value, use_llm: $("useLlm").checked,
+  const ex = $("exercise").value, spec = state.library?.exercises?.[ex];
+  const body = {exercise: ex, strictness: $("strictness").value, use_llm: $("useLlm").checked,
     width, height, mirrored: false, frames};
+  if (spec?.tier === "measured" && $("target").value) body.target = Number($("target").value);
   try {
     const r = await fetch("/api/session", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
     const j = await r.json();
@@ -216,15 +229,18 @@ async function submit(frames, {width, height}) {
 
 // ---------------------------------------------------------------- results
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-function timeline(values, reps, win) {
+function timeline(values, reps, win, target = null) {
   const W = 420, H = 110, pl = 34, pr = 8, pt = 8, pb = 18, n = values.length, fin = values.filter(v => v !== null);
   if (fin.length < 2) return "";
-  let lo = Math.min(...fin), hi = Math.max(...fin); if (hi === lo) hi = lo + 1;
+  let lo = Math.min(...fin), hi = Math.max(...fin);
+  if (target !== null) { lo = Math.min(lo, target); hi = Math.max(hi, target); }
+  if (hi === lo) hi = lo + 1;
   const dur = (n - 1) / 10, X = t => pl + (W - pl - pr) * t / Math.max(dur, 1e-6), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
   let pts = "", parts = [];
   values.forEach((v, i) => { if (v !== null) pts += `${X(i / 10).toFixed(1)},${Y(v).toFixed(1)} `; });
   reps.forEach((r, i) => parts.push(`<rect class="rep" x="${X(r.start_s)}" y="${pt}" width="${Math.max(X(r.end_s) - X(r.start_s), 1)}" height="${H - pt - pb}" opacity="${i % 2 ? .6 : 1}"/>`));
   if (win) parts.push(`<rect class="win" x="${X(win[0])}" y="${pt}" width="${Math.max(X(win[1]) - X(win[0]), 2)}" height="${H - pt - pb}"/>`);
+  if (target !== null) parts.push(`<line class="tgt" x1="${pl}" x2="${W - pr}" y1="${Y(target)}" y2="${Y(target)}"/><text x="${W - pr}" y="${Y(target) - 3}" text-anchor="end">target ${target}</text>`);
   parts.push(`<polyline class="line" points="${pts}"/>`, `<text x="${pl - 4}" y="${Y(hi) + 4}" text-anchor="end">${+hi.toPrecision(3)}</text>`,
     `<text x="${pl - 4}" y="${Y(lo) + 4}" text-anchor="end">${+lo.toPrecision(3)}</text>`, `<text x="${pl}" y="${H - 4}">0 s</text>`,
     `<text x="${W - pr}" y="${H - 4}" text-anchor="end">${dur.toFixed(0)} s</text>`);
@@ -236,17 +252,21 @@ function render(j) {
   const sentences = fb.sentences.map((s, i) => `<span class="sent" data-cites="${s.cites.join(",")}" data-i="${i}">${esc(s.text)}</span>`).join(" ");
   const cards = fx.map(f => {
     const ev = f.evidence || {};
-    const val = f.quotable && f.value !== null ? `${f.value}${unit(f)} (correct repetitions typically ~${f.typical}${unit(f)})` : "measured; not quoted";
+    const val = f.kind === "target"
+      ? `${f.quotable && f.value !== null ? `typical repetition ${f.value}${unit(f)}` : "number not shown (trust table)"} against the target ${f.target}${unit(f)}; ${f.counts.reached} of ${f.counts.reps} reached it`
+      : f.kind === "count" ? `${f.counts.count} in ${f.counts.seconds} s · pace ${ev.pace || "n/a"}`
+      : f.quotable && f.value !== null ? `${f.value}${unit(f)} (correct repetitions typically ~${f.typical}${unit(f)})` : "measured; not quoted";
     return `<div class="finding" id="card-${f.id}"><div><b>${f.id} · ${esc(f.issue)}</b> <span class="st ${f.status}">${f.status}${f.severity ? " · " + f.severity : ""}</span></div>
       <div class="muted" style="font-size:13px">${esc(f.measure_label)}: ${esc(val)} · ${f.reps.length} repetitions · window ${f.start_s ?? "–"}–${f.end_s ?? "–"} s
       ${ev.loso_sensitivity !== undefined ? `<br>On people it was not tuned on: catches ${Math.round(100 * ev.loso_sensitivity)}% of clinician-marked errors, leaves ${Math.round(100 * ev.loso_specificity)}% of correct sets alone.` : ""}
       ${f.status === "borderline" ? "<br>Just past the threshold: shown here, not to the patient." : ""}</div>
-      ${timeline(j.timelines[f.id] || [], f.reps, f.start_s !== null ? [f.start_s, f.end_s] : null)}
+      ${f.kind !== "check" ? `<div class="muted" style="font-size:12px;margin-top:4px">${esc(state.library?.tiers?.[j.tier] || "")} ${esc(f.trust_note || "")}</div>` : ""}
+      ${timeline(j.timelines[f.id] || [], f.reps, f.start_s !== null ? [f.start_s, f.end_s] : null, f.target ?? null)}
       ${f.start_s !== null ? `<button data-replay="${f.id}">Replay this repetition</button>` : ""}</div>`;
   }).join("");
   $("results").innerHTML = `<h2>What the patient sees</h2><div class="patient">${sentences}</div>
-    <p class="muted" style="font-size:13px">${esc(j.exercise)} · ${j.duration_s} s · person found ${Math.round(100 * j.person_found)}% · strictness ${esc(j.strictness)} · wording: ${esc(fb.source)}${fb.llm_rejected_reasons.length ? ` (LLM draft rejected: ${esc(fb.llm_rejected_reasons.join(", "))})` : ""}</p>
-    <h2 style="margin-top:18px">Clinician view</h2>${cards || `<p class="muted">${j.status === "no_checks" ? "No validated checks for this exercise yet." : "No checks could be run."}</p>`}
+    <p class="muted" style="font-size:13px"><span class="tier ${esc(j.tier)}">${esc(j.tier)}</span> ${esc(state.library?.exercises?.[j.exercise]?.name || j.exercise)}${j.target !== null && j.target !== undefined ? ` · target ${j.target}°` : ""} · ${j.duration_s} s · person found ${Math.round(100 * j.person_found)}% · strictness ${esc(j.strictness)} · wording: ${esc(fb.source)}${fb.llm_rejected_reasons.length ? ` (LLM draft rejected: ${esc(fb.llm_rejected_reasons.join(", "))})` : ""}</p>
+    <h2 style="margin-top:18px">Clinician view</h2>${cards || `<p class="muted">${j.status === "no_checks" ? "No validated checks for this exercise yet." : j.status === "no_reps" ? "No repetitions found." : "No checks could be run."}</p>`}
     ${j.skipped_checks.length ? `<p class="muted">Skipped (person not seen well enough): ${esc(j.skipped_checks.join(", "))}</p>` : ""}
     <canvas class="replay" id="replay" width="640" height="480"></canvas>
     <details><summary>Raw response</summary><pre>${esc(JSON.stringify({...j, frames: undefined, timelines: "(omitted)"}, null, 1))}</pre></details>`;
@@ -282,9 +302,20 @@ window.__rehab = {submit, render, state};                       // test hooks
 (async () => {
   try {
     state.health = await (await fetch("/api/health")).json();
-    $("exercise").innerHTML = Object.entries(state.health.exercises).map(([k, v]) =>
-      `<option value="${k}">${k} · ${esc(v.split(":")[0])}${state.health.validated_checks[k]?.length ? "" : " (no validated checks)"}</option>`).join("");
+    state.library = await (await fetch("/api/exercises")).json();
+    const tierName = {checked: "Checked against clinicians", measured: "Measured against your target", counted: "Counted and timed"};
+    $("exercise").innerHTML = Object.keys(tierName).map(t => `<optgroup label="${tierName[t]}">` +
+      Object.entries(state.library.exercises).filter(([, v]) => v.tier === t).map(([k, v]) =>
+        `<option value="${k}">${esc(v.name)}${t === "checked" && !v.validated_checks.length ? " (no validated checks)" : ""}</option>`).join("") +
+      "</optgroup>").join("");
     $("exercise").value = "ELK";
+    const onExercise = () => {
+      const v = state.library.exercises[$("exercise").value];
+      $("targetBox").style.display = v.tier === "measured" ? "" : "none";
+      if (v.tier === "measured") { $("target").value = v.default_target; $("target").max = v.max_target; }
+      $("instruction").textContent = v.instruction;
+    };
+    $("exercise").onchange = onExercise; onExercise();
     $("strictness").innerHTML = state.health.strictness.map(s => `<option ${s === "standard" ? "selected" : ""}>${s}</option>`).join("");
     $("useLlm").disabled = !state.health.llm;
   } catch (e) { msg(`Server not reachable: run python app\\server.py (${e.message})`, true); return; }
