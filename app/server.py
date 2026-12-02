@@ -99,7 +99,7 @@ class App:
         self.llm = llm
 
     def library(self) -> dict:
-        keys = ("name", "tier", "camera", "instruction", "default_target", "max_target", "unit", "time_limit_s")
+        keys = ("name", "tier", "camera", "description", "instruction", "default_target", "max_target", "unit", "time_limit_s")
         return {"tiers": TIERS,
                 "exercises": {k: {**{x: v[x] for x in keys if x in v},
                                   **({"counts": v["noun"][1]} if "noun" in v else {}),

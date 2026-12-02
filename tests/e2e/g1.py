@@ -1,8 +1,7 @@
 from lib import *
 c = boot(video=f"{S}/cam/ELK.mjpeg")
 # --- choose screen
-rows = c.ev("document.querySelectorAll('.exrow').length"); check("choose: three exercise rows", rows == 3, rows)
-check("choose: RTK marked 'no automatic checks yet'", c.ev("document.querySelector('[data-ex=RTK]').textContent.includes('No automatic checks yet')"))
+rows = c.ev("document.querySelectorAll('.exrow').length"); check("choose: eight exercise rows in three tiers, Keraal's RTK not listed", rows == 8 and c.ev("document.querySelectorAll('.tierhead').length")==3 and c.ev("!document.querySelector('[data-ex=RTK]')"), rows)
 time.sleep(0.8)
 ink = pixels(c, ".exrow canvas")
 check("choose: exercise figures are drawn", ink > 50, ink)

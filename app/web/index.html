@@ -155,6 +155,16 @@ body.is-live{height:100dvh;overflow:hidden} body.is-live .top{display:none} body
 .ribbon{position:relative;height:4px;background:var(--ramp);--p:.25} .ribbon::after{content:"";position:absolute;top:0;bottom:0;right:0;width:calc((1 - var(--p)) * 100%);background:var(--paper-2);transition:width .7s cubic-bezier(.2,.7,.2,1)}
 body.is-live .ribbon{display:none}
 .exrow[data-ex=CTK]{--hue:var(--s1)} .exrow[data-ex=ELK]{--hue:var(--s3)} .exrow[data-ex=RTK]{--hue:var(--s5)}
+.exrow[data-ex=ARM_SIDE]{--hue:var(--s2)} .exrow[data-ex=ARM_V]{--hue:var(--s4)} .exrow[data-ex=BEND_SIDE]{--hue:var(--s3)} .exrow[data-ex=STS30]{--hue:var(--s1)} .exrow[data-ex=SQUAT]{--hue:var(--s4)} .exrow[data-ex=ROTATE]{--hue:var(--s5)}
+/* exercise tiers: the list is grouped by what the result will say */
+.tierhead{padding:26px 0 8px;border-top:1px solid var(--rule)} .tierhead:first-child{border-top:0;padding-top:0} .tierhead h2{font:560 13px/1.2 "Caption";font-stretch:76%;text-transform:uppercase;letter-spacing:.09em;color:var(--ink)} .tierhead p{margin:5px 0 0;font-size:14px;line-height:1.4;color:var(--ink-2);max-width:44em}
+.tierchip{display:inline-block;font:560 12px/1 "Caption";font-stretch:76%;text-transform:uppercase;letter-spacing:.08em;padding:4px 8px;border:1px solid currentColor;color:var(--accent);margin-right:8px;vertical-align:.1em}
+.tierchip.measured{color:var(--s3)} .tierchip.counted{color:var(--s1)}
+.target{margin-top:14px;display:grid;gap:6px} .target label{font-weight:600;font-size:15px} .target .fine{font-size:13px;color:var(--ink-2)}
+.stepper{display:flex;align-items:center;gap:8px} .stepper button{width:46px;height:46px;border:2px solid var(--ink);background:var(--paper-2);color:var(--ink);font:700 24px/1 "Plate";cursor:pointer} .stepper button:active{background:var(--accent);color:var(--on-accent,#06121a)}
+.stepper input{width:88px;height:46px;text-align:center;font:700 26px/1 "Plate";background:var(--paper-2);color:var(--ink);border:2px solid var(--rule);font-variant-numeric:tabular-nums;-moz-appearance:textfield} .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0} .stepper input[aria-invalid=true]{border-color:var(--rec)} .stepper .u{font:700 24px/1 "Plate"}
+.bigcount{position:absolute;right:10px;top:10px;z-index:3;text-align:right;background:color-mix(in srgb,var(--paper) 72%,transparent);padding:4px 12px 6px;border-right:4px solid var(--accent);pointer-events:none} .bigcount b{display:block;font:700 clamp(44px,15vw,76px)/.95 "Plate";color:var(--accent);font-variant-numeric:tabular-nums} .bigcount span{display:block;font:560 14px/1.2 "Caption";font-stretch:76%;text-transform:uppercase;letter-spacing:.08em;color:var(--ink)}
+.bigfig{margin:8px 0 2px;font:400 clamp(22px,6vw,30px)/1.3 "Text"} .bigfig b{font:700 clamp(46px,14vw,72px)/1 "Plate";color:var(--accent);margin-right:6px;font-variant-numeric:tabular-nums}
 .tips li:nth-child(1)::before{background:var(--s1)} .tips li:nth-child(2)::before{background:var(--s3)} .tips li:nth-child(3)::before{background:var(--s5)}
 .tally.pulse svg{animation:tallypop .6s cubic-bezier(.2,.8,.2,1)} @keyframes tallypop{30%{transform:scale(1.3)}}
 .btn.rec{background:var(--rec);color:var(--on-rec);box-shadow:0 12px 34px -12px var(--rec)} .btn.rec:hover:not(:disabled){filter:brightness(1.08)}
@@ -208,6 +218,9 @@ body.is-live .ribbon{display:none}
     <div class="gate screen" id="gate">
       <h1 id="h-session" tabindex="-1">Set up your camera</h1>
       <p class="lead" id="sessLead"></p>
+      <div class="target" id="targetBox" hidden><label for="target">Your target, from your physio</label>
+        <div class="stepper"><button type="button" id="tgtDn" aria-label="Lower the target by 5 degrees">−</button><input id="target" type="number" inputmode="numeric" min="5" step="5" aria-describedby="tgtNote"><span class="u">°</span><button type="button" id="tgtUp" aria-label="Raise the target by 5 degrees">+</button></div>
+        <p class="fine" id="tgtNote"></p></div>
       <div class="scene"><canvas id="demo" role="img" aria-label="The exercise shown as a moving figure, with where to put the phone"></canvas></div>
       <ul class="tips"><li>Rest your phone or laptop at chest height.</li><li>Stand 2–3 m back, facing the camera.</li><li>Keep your head to your hips in view.</li></ul>
       <p class="note-err" id="camErr" role="alert" hidden></p>
@@ -223,6 +236,7 @@ body.is-live .ribbon{display:none}
         <video id="video" playsinline muted></video><div class="tint"></div><canvas id="overlay"></canvas><canvas id="marks"></canvas>
         <pre class="diag" id="diag" hidden></pre>
         <div class="stag cap" id="badge"><i></i><span>Looking for you…</span></div>
+        <div class="bigcount" id="bigCount" hidden aria-hidden="true"><b id="bigN">0</b><span id="bigNoun"></span></div>
         <div class="veil" id="veil" hidden><div class="count" id="count" aria-live="assertive"><span class="e2">3</span><span class="e1">3</span><span class="n">3</span></div></div>
       </div>
       <div class="lbar"><div class="info"><span id="hint"></span><div class="tally" id="tallyWrap" hidden><svg id="tally" viewBox="0 0 96 30" aria-hidden="true"></svg><div class="cap" id="tallyCap">0 reps</div></div></div>
@@ -336,15 +350,20 @@ function measures(P) {
   const al = armElevation(P, L, R), ar = armElevation(P, R, L);
   state.armMax.l = Math.max(state.armMax.l, al.len); state.armMax.r = Math.max(state.armMax.r, ar.len);
   const sw = norm(sub(P[11], P[12])), shY = (P[11][1] + P[12][1]) / 2;
+  const hipY = (P[23][1] + P[24][1]) / 2, torso = Math.hypot((P[11][0] + P[12][0] - P[23][0] - P[24][0]) / 2, shY - hipY);
+  state.swMax = Math.max(state.swMax || 0, sw);
   return {
+    hipUp: -hipY / torso, turn: 1 - sw / state.swMax,                                          // counted exercises: hip height in torso lengths, how far the shoulders have turned
     armL: al.len >= 0.5 * state.armMax.l ? al.deg : NaN, armR: ar.len >= 0.5 * state.armMax.r ? ar.deg : NaN,
     lean: trunkLean(P), wristHeight: (shY - Math.min(P[15][1], P[16][1])) / sw,           // shoulder widths above the shoulders
   };
 }
 
 // ---------------------------------------------------------------- live repetition counter (display only; the server segments for real)
-const REP_SIGNAL = {CTK: m => m.wristHeight, ELK: m => Math.abs(m.lean - (state.rep?.lean0 ?? m.lean)), RTK: m => (m.armL + m.armR) / 2};
-const REP_MIN_AMP = {CTK: 0.5, ELK: 8, RTK: 30};
+const armUp = m => Math.max(Number.isFinite(m.armL) ? m.armL : -Infinity, Number.isFinite(m.armR) ? m.armR : -Infinity);
+const bend = m => Math.abs(m.lean - (state.rep?.lean0 ?? m.lean));
+const REP_SIGNAL = {CTK: m => m.wristHeight, ELK: bend, RTK: m => (m.armL + m.armR) / 2, ARM_SIDE: armUp, ARM_V: armUp, BEND_SIDE: bend, STS30: m => m.hipUp, SQUAT: m => -m.hipUp, ROTATE: m => m.turn};
+const REP_MIN_AMP = {CTK: 0.5, ELK: 8, RTK: 30, ARM_SIDE: 30, ARM_V: 30, BEND_SIDE: 5, STS30: 0.25, SQUAT: 0.12, ROTATE: 0.08};
 function repUpdate(m) {
   const ex = state.exercise, r = state.rep; if (!r) return;
   if (r.lean0 === undefined) { r.leans.push(m.lean); if (r.leans.length >= 10) r.lean0 = r.leans.slice().sort((a, b) => a - b)[5]; return; }
@@ -392,7 +411,8 @@ function drawMarks(w, h, P) {                          // crop marks, head and h
   const hc = [(P[23][0] + P[24][0]) / 2, (P[23][1] + P[24][1]) / 2], sc = [(P[11][0] + P[12][0]) / 2, (P[11][1] + P[12][1]) / 2], torso = Math.hypot(sc[0] - hc[0], sc[1] - hc[1]);
   const pu = state.pulse; if (pu) { const age = (performance.now() - pu.t0) / 700; if (age < 1) { g.save(); g.strokeStyle = spec(1 - age * 0.6, 1 - age); g.lineWidth = (7 - 5 * age) / k; g.beginPath(); g.arc(mx((hc[0] + sc[0]) / 2), (hc[1] + sc[1]) / 2, torso * (0.3 + 1.2 * age), 0, 7); g.stroke(); g.restore(); } else state.pulse = null; }   // a ring of light when a repetition is counted
   const call = (ax, ay, text, y) => { g.save(); g.strokeStyle = C.accent; g.lineWidth = 1.3 / k; g.beginPath(); g.moveTo(mx(ax), ay); g.lineTo(w - 22 / k, y); g.stroke(); g.restore(); tag(g, text, w - 18 / k, y, k, {right: true}); };
-  if (state.exercise === "ELK") {
+  const tier = tierOf(state.exercise);
+  if (state.exercise === "ELK" || state.exercise === "BEND_SIDE") {
     g.save(); g.setLineDash([5 / k, 5 / k]); g.strokeStyle = C.ink2; g.lineWidth = 1.5 / k; g.beginPath(); g.moveTo(mx(hc[0]), hc[1]); g.lineTo(mx(hc[0]), hc[1] - torso * 1.45); g.stroke(); g.restore();
     const r = state.rep; if (r && r.lean0 !== undefined) {
       const dth = state.lastLean - r.lean0, a0 = -Math.PI / 2, a1 = a0 + (state.mirrorOn ? -1 : 1) * dth * Math.PI / 180;
@@ -400,9 +420,9 @@ function drawMarks(w, h, P) {                          // crop marks, head and h
     }
     if (state.phase === "recording") {
       const yBend = Math.min(h * 0.6, hc[1] - torso * 0.5); call((sc[0] + hc[0]) / 2, (sc[1] + hc[1]) / 2, `side bend ${state.tag.bend}`, yBend);
-      const lw = state.tag.armSide === "R" ? P[16] : P[15]; if (ok(lw)) { let yArm = Math.max(h * 0.2, lw[1] - 0.1 * torso); if (Math.abs(yArm - yBend) < 30 / state.k) yArm = yBend + (yArm < yBend ? -1 : 1) * 30 / state.k; call(lw[0], lw[1], `arm ${state.tag.arm}`, yArm); }
+      const lw = state.exercise !== "ELK" ? null : state.tag.armSide === "R" ? P[16] : P[15]; if (ok(lw)) { let yArm = Math.max(h * 0.2, lw[1] - 0.1 * torso); if (Math.abs(yArm - yBend) < 30 / state.k) yArm = yBend + (yArm < yBend ? -1 : 1) * 30 / state.k; call(lw[0], lw[1], `arm ${state.tag.arm}`, yArm); }
     }
-  } else if (state.phase === "recording") {
+  } else if (state.phase === "recording" && tier !== "counted") {         // counted exercises judge no angle, so none is shown
     if (ok(P[15])) call(P[15][0], P[15][1], `left arm ${state.tag.armL}`, Math.max(h * 0.2, P[15][1] - 0.1 * torso));
     if (ok(P[16])) call(P[16][0], P[16][1], `right arm ${state.tag.armR}`, Math.max(h * 0.2, P[16][1] + 0.35 * torso));
   }
@@ -411,18 +431,24 @@ function drawMarks(w, h, P) {                          // crop marks, head and h
 // ---------------------------------------------------------------- mini figures for the exercise list (a three-exposure motion study of each exercise)
 function fig(o) {
   const D = Math.PI / 180, a = (o.a || 0) * D, rot = (x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)], add = (p, q) => [p[0] + q[0], p[1] + q[1]];
-  const sw = o.sw ?? 0.27, len = o.len ?? 1, Sc = rot(0, -1), LS = add(Sc, rot(sw, 0)), RS = add(Sc, rot(-sw, 0));
+  const sw = o.sw ?? 0.27, len = o.len ?? 1, dr = o.drop || 0, hy0 = dr * 0.5, Sc = add([0, hy0], rot(0, -1)), LS = add(Sc, rot(sw, 0)), RS = add(Sc, rot(-sw, 0));
   const arm = (S, sg, t1, t2) => { const E = add(S, rot(sg * 0.55 * len * Math.sin(t1 * D), 0.55 * Math.cos(t1 * D))), W = add(E, rot(sg * 0.5 * len * Math.sin(t2 * D), 0.5 * Math.cos(t2 * D))); return [E, W]; };
   const [LE, LW] = arm(LS, 1, ...(o.armL || [0, 0])), [RE, RW] = arm(RS, -1, ...(o.armR || [0, 0]));
-  return {head: add(Sc, rot(0, -0.34)), LS, RS, LE, LW, RE, RW, LH: [0.19, 0], RH: [-0.19, 0], LK: [0.2, 0.78], RK: [-0.2, 0.78], LA: [0.21, 1.55], RA: [-0.21, 1.55]};
+  return {head: add(Sc, rot(0, -0.34)), LS, RS, LE, LW, RE, RW, LH: [0.19, hy0], RH: [-0.19, hy0], LK: [0.2 + 0.1 * dr, (hy0 + 1.55) / 2 - 0.05 * dr], RK: [-0.2 - 0.1 * dr, (hy0 + 1.55) / 2 - 0.05 * dr], LA: [0.21, 1.55], RA: [-0.21, 1.55]};
 }
 const FIG_EDGES = [["LS", "LE"], ["LE", "LW"], ["RS", "RE"], ["RE", "RW"], ["LS", "RS"], ["LS", "LH"], ["RS", "RH"], ["LH", "RH"], ["LH", "LK"], ["LK", "LA"], ["RH", "RK"], ["RK", "RA"]];
 const MOTION = {
   ELK: [{a: 0, armL: [0, 0], armR: [8, 3]}, {a: -9, armL: [80, 100], armR: [8, 3]}, {a: -20, armL: [165, 185], armR: [8, 3]}],
   CTK: [{armL: [0, 0], armR: [0, 0]}, {armL: [14, 110], armR: [14, 110]}, {armL: [24, 176], armR: [24, 176]}],
   RTK: [{sw: 0.27, armL: [90, 90], armR: [90, 90], len: 0.4}, {sw: 0.17, armL: [90, 90], armR: [90, 90], len: 0.65}, {sw: 0.06, armL: [90, 90], armR: [90, 90], len: 0.9}],
+  ARM_SIDE: [{armL: [0, 0], armR: [0, 0]}, {armL: [45, 45], armR: [45, 45]}, {armL: [90, 90], armR: [90, 90]}],
+  ARM_V: [{armL: [0, 0], armR: [0, 0]}, {armL: [25, 30], armR: [25, 30], len: 0.85}, {armL: [55, 60], armR: [55, 60], len: 0.78}],
+  BEND_SIDE: [{a: 0, armL: [8, 3], armR: [8, 3]}, {a: -10, armL: [8, 3], armR: [8, 3]}, {a: -20, armL: [8, 3], armR: [8, 3]}],
+  STS30: [{drop: 1, armL: [25, 150], armR: [25, 150]}, {drop: 0.5, armL: [25, 150], armR: [25, 150]}, {drop: 0, armL: [25, 150], armR: [25, 150]}],
+  SQUAT: [{drop: 0, armL: [15, 25], armR: [15, 25]}, {drop: 0.25, armL: [30, 60], armR: [30, 60]}, {drop: 0.5, armL: [45, 80], armR: [45, 80]}],
+  ROTATE: [{sw: 0.27, armL: [90, 90], armR: [90, 90], len: 0.4}, {sw: 0.17, armL: [90, 90], armR: [90, 90], len: 0.65}, {sw: 0.06, armL: [90, 90], armR: [90, 90], len: 0.9}],
 };
-const ROWHUE = {CTK: 0.12, ELK: 0.55, RTK: 0.93};          // each exercise keeps one colour from the time ramp
+const ROWHUE = {CTK: 0.12, ELK: 0.55, RTK: 0.93, ARM_SIDE: 0.3, ARM_V: 0.75, BEND_SIDE: 0.55, STS30: 0.12, SQUAT: 0.75, ROTATE: 0.93};          // each exercise keeps one colour from the time ramp
 function rowBg(ex) { return mixRGB(C.p2, specArr(ROWHUE[ex] ?? 0.5), 0.16); }
 function drawMini(c, ex) {
   const [W, H, g] = fit(c), s = H * 0.34, v = {cx: W * 0.5, hy: H * 0.74, s}, at = p => [v.cx + p[0] * s, v.hy + p[1] * s];
@@ -527,7 +553,8 @@ function tick() {
   if (state.recording) {
     const tms = +mediaMs.toFixed(1);                                                  // the server needs strictly increasing times; a repeated video frame would be a 400
     if (tms > state.lastFrameMs) { state.lastFrameMs = tms; state.frames.push({t_ms: tms, landmarks: lm ? lm.map(p => [+p.x.toFixed(5), +p.y.toFixed(5), +p.z.toFixed(5)]) : null}); }
-    if (state.source !== "file" && now - state.recStart > MAX_SET_S * 1000) stopRecording();
+    const lim = SPEC(state.exercise)?.time_limit_s;                                  // the 30-second sit-to-stand ends itself
+    if ((state.source !== "file" && now - state.recStart > MAX_SET_S * 1000) || (lim && now - state.recStart >= lim * 1000)) stopRecording();
   }
   refreshUi(false, m, now);
   if (state.diag && now - state.lastDiag > 400) { state.lastDiag = now; $("diag").textContent = diagLine(); }
@@ -540,7 +567,8 @@ const mirrorP = (P, w) => P;
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 function tally(c) {
   let s = ""; for (let i = 0; i < c; i++) { const x = 8 + (i % 4) * 14; s += i % 5 === 4 ? `<line x1="4" y1="24" x2="64" y2="6" stroke="${spec(0.95)}" stroke-width="3" stroke-linecap="round"/>` : `<line x1="${x}" y1="5" x2="${x}" y2="25" stroke="${spec(Math.min(1, i / 5))}" stroke-width="3.5" stroke-linecap="round"/>`; }
-  $("tally").innerHTML = s; $("tallyCap").textContent = `${c} rep${c === 1 ? "" : "s"}`;
+  $("tally").innerHTML = s; $("tallyCap").textContent = tierOf(state.exercise) === "counted" ? `${c} ${nounOf(state.exercise, c)}` : `${c} rep${c === 1 ? "" : "s"}`;
+  $("bigN").textContent = c; $("bigNoun").textContent = nounOf(state.exercise, c);
 }
 let uiKey = "", lastReps = -1;
 function refreshUi(force, m, now) {
@@ -552,7 +580,7 @@ function refreshUi(force, m, now) {
     const btn = $("btnRec"); btn.disabled = !(recording || counting || ready || (file && state.model === "ready"));
     btn.className = "btn go " + (counting ? "line" : "rec" + (recording ? " isrec" : "")); $("recIco").className = recording || counting ? "" : "dot";
     $("recLabel").textContent = recording ? "Stop" : counting ? "Cancel" : "Record"; btn.setAttribute("aria-label", recording ? "Stop and check my set" : counting ? "Cancel the countdown" : "Record set");
-    $("hint").hidden = recording || counting; $("tallyWrap").hidden = !(recording || counting);
+    $("hint").hidden = recording || counting; $("tallyWrap").hidden = !(recording || counting); $("bigCount").hidden = !(tierOf(state.exercise) === "counted" && (recording || counting));
     $("hint").textContent = state.model === "failed" ? "The pose model didn't load. Reload the page to try again." : state.model !== "ready" ? "Loading the pose model…"
       : file ? "Press Record to analyse the video." : !state.found ? "Step into view to start." : !state.hipsOk ? "Step back so your hips are in view." : "Ready when you are.";
     const bd = $("badge"); bd.className = "stag cap" + (recording || state.found ? "" : " hollow");
@@ -560,7 +588,7 @@ function refreshUi(force, m, now) {
     updateHeader();
   }
   if (recording && now && now - state.lastUi > 250) {
-    state.lastUi = now; const r = state.rep; $("clock").textContent = fmtT((now - state.recStart) / 1000);
+    state.lastUi = now; const r = state.rep, lim = SPEC(state.exercise)?.time_limit_s, el = (now - state.recStart) / 1000; $("clock").textContent = fmtT(lim ? Math.max(0, lim - el) : el);
     if (r && r.count !== lastReps) { const inc = r.count > lastReps && r.count > 0; lastReps = r.count; tally(r.count); if (inc && !reduced.matches) { state.pulse = {t0: now}; navigator.vibrate?.(14); const t = $("tally"); t.classList.remove("pulse"); void t.offsetWidth; t.classList.add("pulse"); } }
     const f = x => Number.isFinite(x) ? Math.round(x) + "°" : "–";
     if (m) {
@@ -627,7 +655,7 @@ function stopCamera() {
 }
 function enterLive() {
   stopDemo(); state.trail = []; state.wr = []; $("gate").hidden = true; $("live").hidden = false; setLive(true); state.phase = "setup"; state.found = false; state.vis = 0; lastReps = -1;
-  $("liveEx").firstChild.textContent = EXNAME(state.exercise); $("clock").textContent = "0:00"; $("veil").hidden = true;
+  $("liveEx").firstChild.textContent = EXNAME(state.exercise); $("liveEx").querySelector("small").textContent = tierOf(state.exercise) === "measured" ? `Target ${state.target}°` : HOWMANY[state.exercise] || "One short set"; $("clock").textContent = "0:00"; $("veil").hidden = true;
   state.running = true; state.loopId++; refreshUi(true); schedule();
   announce("Camera on. Step into view.");
 }
@@ -637,11 +665,27 @@ function trackingFailed() {
 }
 function enterGate() {
   $("gate").hidden = false; $("live").hidden = true; setLive(false); state.phase = "gate"; camError(null);
-  $("h-session").textContent = "Set up your camera"; $("sessLead").textContent = `${EXNAME(state.exercise)}. One short set of 3 to 5 repetitions.`;
+  $("h-session").textContent = "Set up your camera"; $("sessLead").textContent = SPEC(state.exercise)?.instruction || `${EXNAME(state.exercise)}. One short set of 3 to 5 repetitions.`; syncTarget();
   updateHeader(); startDemo();
   $("permNote").hidden = true; navigator.permissions?.query({name: "camera"}).then(p => { $("permNote").hidden = p.state !== "granted" || state.phase !== "gate"; }).catch(() => {});
 }
-const EXNAME = k => cap((state.health?.exercises[k] || k).split(":")[0]);
+const SPEC = k => state.lib?.exercises?.[k];
+const blurb = v => v.description ? cap(v.description.replace(/^[^:]*:\s*/, "").replace(/\.?$/, ".")) : v.instruction.split(/(?<=\.)\s/).pop();
+const TIERNAME = {checked: "Checked against clinicians", measured: "Measured against your target", counted: "Counted and timed"};
+const tierOf = k => SPEC(k)?.tier || "checked";
+const EXNAME = k => SPEC(k)?.name || cap((state.health?.exercises?.[k] || k).split(":")[0]);
+const HOWMANY = {CTK: "3 to 5 repetitions", ELK: "3 to 5 repetitions", ARM_SIDE: "5 to 10 repetitions", ARM_V: "5 to 10 repetitions", BEND_SIDE: "both sides", STS30: "30 seconds", SQUAT: "8 to 10 repetitions", ROTATE: "5 each side"};
+const nounOf = (k, n) => { const pl = SPEC(k)?.counts || "repetitions"; return n === 1 ? pl.replace(/s$/, "") : pl; };
+const maxTarget = k => SPEC(k)?.max_target ?? 110;
+function syncTarget() {
+  const m = tierOf(state.exercise) === "measured", box = $("targetBox"); box.hidden = !m; if (!m) return;
+  const mx = maxTarget(state.exercise); $("target").max = mx; $("target").value = state.target; $("target").setAttribute("aria-invalid", "false");
+  $("tgtNote").textContent = `Between 5° and ${mx}°. Your repetitions are compared with this height.`;
+}
+function setTarget(v) { const mx = maxTarget(state.exercise); state.target = Math.max(5, Math.min(mx, Math.round(v / 5) * 5)); syncTarget(); }
+$("tgtUp").onclick = () => setTarget((state.target || 0) + 5); $("tgtDn").onclick = () => setTarget((state.target || 0) - 5);
+$("target").oninput = e => { const v = Number(e.target.value), mx = maxTarget(state.exercise), good = Number.isFinite(v) && v >= 5 && v <= mx; e.target.setAttribute("aria-invalid", String(!good)); if (good) state.target = v; $("tgtNote").textContent = good ? `Between 5° and ${mx}°. Your repetitions are compared with this height.` : `Choose a target between 5° and ${mx}°.`; };
+$("target").onchange = () => syncTarget();
 
 // ---------------------------------------------------------------- recording
 function onRecordClick() {
@@ -663,7 +707,7 @@ function startCountdown() {
   }, 1000);
 }
 function beginRecording() {
-  state.frames = []; state.lastFrameMs = -1; state.det.sum = 0; state.det.cnt = 0; state.recording = true; state.recStart = performance.now(); state.armMax = {l: 0, r: 0}; lastReps = -1; tally(0);
+  state.frames = []; state.lastFrameMs = -1; state.det.sum = 0; state.det.cnt = 0; state.recording = true; state.recStart = performance.now(); state.armMax = {l: 0, r: 0}; state.swMax = 0; lastReps = -1; tally(0);
   state.rep = {count: 0, lo: Infinity, hi: -Infinity, up: false, leans: []}; state.tag = {bend: "–", arm: "–", armL: "–", armR: "–"};
   state.phase = "recording"; refreshUi(true); announce("Recording"); shutter();
   releaseVid(state.nextVid); state.nextVid = null; if (state.source === "camera") startLocalVideo();
@@ -686,7 +730,7 @@ async function stopRecording() {
 
 // ---------------------------------------------------------------- server (unchanged API)
 async function callServer(frames, {width, height}, strictness) {
-  const body = {exercise: state.exercise, strictness, use_llm: !!(state.useLlm && state.health?.llm), width, height, mirrored: false, frames};   // the language model is optional and clinician-chosen; the server falls back to the template
+  const body = {exercise: state.exercise, strictness, use_llm: !!(state.useLlm && state.health?.llm), width, height, mirrored: false, frames, ...(tierOf(state.exercise) === "measured" && Number.isFinite(state.target) ? {target: state.target} : {})};   // the language model is optional and clinician-chosen; the server falls back to the template
   let r, j;
   try { r = await fetch("/api/session", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
   catch { throw new Error("We couldn't reach the app server. Check that it is running and that you're on the same network."); }
@@ -751,7 +795,7 @@ function appendWithTimes(el, text, f) {
 }
 const hasWin = f => Number.isFinite(f.start_s) && Number.isFinite(f.end_s);
 const fval = (f, v) => f.quotable && v !== null && v !== undefined && Number.isFinite(v) ? `${+(+v).toFixed(f.unit === "°" ? 0 : 1)}${f.unit === "°" ? "°" : " " + f.unit}` : "";
-const statusWord = f => ({error: "Error", borderline: "Borderline", ok: "On track"}[f.status] || f.status) + (f.severity ? `, ${f.severity}` : "");
+const statusWord = f => f.kind === "count" ? "Counted" : f.kind === "target" ? (f.status === "error" ? "Below target" : "Target reached") : ({error: "Error", borderline: "Borderline", ok: "On track"}[f.status] || f.status) + (f.severity ? `, ${f.severity}` : "");
 
 function renderWording(fb) {
   const has = !!state.health.llm;
@@ -767,13 +811,14 @@ const draftHtml = () => { const fb = state.result.feedback; return fb.llm_draft 
 function renderClinician() {
   const j = state.result, fb = j.feedback, fx = j.findings;
   $("h-clin").textContent = EXNAME(j.exercise);
-  $("clinMeta").textContent = `${j.duration_s} s, person found ${pct(j.person_found)}.`; renderWording(fb);
+  const tr = j.tier || "checked"; $("clinMeta").innerHTML = `<span class="tierchip ${esc(tr)}">${esc(tr === "checked" ? "Checked against clinicians" : TIERNAME[tr] || tr)}</span>${j.target !== null && j.target !== undefined ? `Target ${esc(String(j.target))}°. ` : ""}${j.duration_s}\u00a0s, person found ${pct(j.person_found)}.`; renderWording(fb);
+  $("seg").hidden = tr !== "checked";                               // strictness only moves the borderline band of a checked exercise
   $("seg").innerHTML = `<span class="cap">Strictness</span>` + state.health.strictness.map(s => `<button role="radio" aria-checked="${s === state.strictness}" data-s="${s}">${cap(s)}</button>`).join("");
   $("seg").classList.remove("busy");
   $("sents").innerHTML = fb.sentences.map(s => `<button class="sent" data-cites="${s.cites.join(",")}">${esc(s.text)}</button>`).join("") || `<p class="said" style="font-size:22px">${esc(fb.text)}</p>`;
   const first = fx.find(f => hasWin(f) && f.status === "error") || fx.find(hasWin) || fx[0];
   $("cplate").hidden = $("cwave").hidden = !(first && hasWin(first));
-  if (!first) { $("det").innerHTML = `<p class="ev">${j.status === "no_checks" ? "No validated checks for this exercise yet." : "No checks could be run on this set."}</p><p class="fine">Measurements to support a clinician's judgement, not a diagnosis.</p>`; return; }
+  if (!first) { $("det").innerHTML = `<p class="ev">${j.status === "no_checks" ? "No validated checks for this exercise yet." : j.status === "no_reps" ? "No repetitions were found in this set." : "No checks could be run on this set."}</p><p class="fine">Measurements to support a clinician's judgement, not a diagnosis.</p>`; return; }
   select(first.id, false);
 }
 function select(id, play) {
@@ -784,21 +829,25 @@ function select(id, play) {
 }
 function rulerSvg(f) {
   if (!f.quotable || !Number.isFinite(f.value)) return "";
-  const pts = [f.value, f.typical, f.threshold].filter(Number.isFinite), sc = niceScale(Math.max(...pts) * 1.15), max = sc.max, X = d => 12 + d / max * 446, step = sc.step;
+  const thrV = f.kind === "target" ? f.target : f.threshold, thrName = f.kind === "target" ? "target" : "threshold";
+  const pts = [f.value, f.typical, thrV].filter(Number.isFinite), sc = niceScale(Math.max(...pts) * 1.15), max = sc.max, X = d => 12 + d / max * 446, step = sc.step;
   let r = `<line x1="12" y1="46" x2="458" y2="46" stroke="${C.ink}" stroke-width="2"/>`;
   for (let i = 0; i <= sc.n; i++) { const d = step * i; r += `<line x1="${X(d)}" y1="46" x2="${X(d)}" y2="54" stroke="${C.ink}" stroke-width="1.5"/><text x="${X(d)}" y="70" text-anchor="middle" font-family="Caption" font-size="12.5" font-weight="560" style="font-stretch:76%" fill="${C.ink2}">${+d.toFixed(1)}${f.unit === "°" ? "°" : ""}</text>`; }
-  if (Number.isFinite(f.threshold)) r += `<line x1="${X(f.threshold)}" y1="12" x2="${X(f.threshold)}" y2="46" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${X(f.threshold) + 5}" y="22" font-family="Caption" font-size="12.5" font-weight="560" style="font-stretch:76%" fill="${C.ink2}">threshold ${fval(f, f.threshold)}</text>`;
+  if (Number.isFinite(thrV)) r += `<line x1="${X(thrV)}" y1="12" x2="${X(thrV)}" y2="46" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${X(thrV) + 5}" y="22" font-family="Caption" font-size="12.5" font-weight="560" style="font-stretch:76%" fill="${C.ink2}">${thrName} ${fval(f, thrV)}</text>`;
   const left = f.value < (f.typical ?? Infinity);
   r += `<path d="M${X(f.value)} 46 l-9 -16 h18 z" fill="${C.accent}"/><text x="${X(f.value) + (left ? -12 : 12)}" y="40" text-anchor="${left ? "end" : "start"}" font-family="Plate" font-weight="700" font-size="20" fill="${C.accentText}" style="paint-order:stroke;stroke:${C.paper};stroke-width:6px;stroke-linejoin:round">${fval(f, f.value)}</text>`;
   if (Number.isFinite(f.typical)) r += `<path d="M${X(f.typical)} 46 l-9 -16 h18 z" fill="${C.paper}" stroke="${C.ink}" stroke-width="2"/><text x="${X(f.typical) + 14}" y="42" font-family="Caption" font-size="13" font-weight="600" style="font-stretch:76%" fill="${C.ink}">${fval(f, f.typical)} typical</text>`;
-  return `<svg class="ruler" viewBox="0 0 470 74" role="img" aria-label="Measured ${esc(fval(f, f.value))}, typical ${esc(fval(f, f.typical))}">${r}</svg>`;
+  return `<svg class="ruler" viewBox="0 0 470 74" role="img" aria-label="${f.kind === "target" ? `Typical repetition ${esc(fval(f, f.value))}, target ${esc(fval(f, f.target))}` : `Measured ${esc(fval(f, f.value))}, typical ${esc(fval(f, f.typical))}`}">${r}</svg>`;
 }
 function renderDetails(f) {
   const fx = state.result.findings, ev = f.evidence || {};
   const sw = fx.length > 1 ? `<div class="fsw" role="group" aria-label="Findings">${fx.map(x => `<button aria-pressed="${x.id === f.id}" data-f="${x.id}">${esc(cap(x.issue))}</button>`).join("")}</div>` : "";
-  const win = hasWin(f) ? `${f.window_source === "worst_rep" ? "Weakest repetition" : "Peak moment"} ${f.start_s}–${f.end_s} s. ${f.reps.length} repetition${f.reps.length === 1 ? "" : "s"} found.` : "";
-  $("det").innerHTML = `${sw}<div><h2>${esc(cap(f.issue))}. ${statusWord(f)}.</h2><div class="sub">${esc(cap(f.measure_label))}${f.quotable ? "" : ": measured, not quoted as a number"}</div>${win ? `<div class="sub">${win}</div>` : ""}</div>
-    ${rulerSvg(f)}${f.status === "borderline" ? `<p class="ev">Just past the threshold: shown here only, never to the patient.</p>` : ""}
+  const win = hasWin(f) ? `${f.window_source === "worst_rep" ? "Weakest repetition" : f.window_source === "count" ? "Whole set" : "Peak moment"} ${f.start_s}–${f.end_s} s. ${f.reps.length} repetition${f.reps.length === 1 ? "" : "s"} found.` : "";
+  const c = f.counts || {}, tierText = f.kind !== "check" ? `<p class="ev">${esc(state.lib?.tiers?.[state.result.tier] || "")} ${esc(f.trust_note || "")}</p>` : "";
+  const kindBlock = f.kind === "count" ? `<div class="bigfig"><b>${c.count}</b>${esc(nounOf(state.result.exercise, c.count))} in ${c.seconds} s${ev.pace ? `, pace ${esc(ev.pace)}` : ""}</div>`
+    : f.kind === "target" ? `<p class="ev"><b>${c.reached} of ${c.reps}</b> repetition${c.reps === 1 ? "" : "s"} reached the target of ${esc(String(f.target))}°.</p>` : "";
+  $("det").innerHTML = `${sw}<div><h2>${esc(cap(f.issue))}. ${statusWord(f)}.</h2><div class="sub">${esc(cap(f.measure_label))}${f.quotable || f.kind === "count" ? "" : ": measured, not quoted as a number"}</div>${win ? `<div class="sub">${win}</div>` : ""}</div>
+    ${kindBlock}${rulerSvg(f)}${tierText}${f.status === "borderline" ? `<p class="ev">Just past the threshold: shown here only, never to the patient.</p>` : ""}
     ${ev.loso_sensitivity !== undefined ? `<p class="ev"><b>On people it was not tuned on:</b> catches ${pct(ev.loso_sensitivity)} of clinician-marked errors and leaves ${pct(ev.loso_specificity)} of correct sets alone.${ev.kappa_system_A !== undefined ? ` Agreement with clinician A is ${(+ev.kappa_system_A).toFixed(2)} and with B ${(+ev.kappa_system_B).toFixed(2)} (kappa); the two clinicians agree with each other at ${(+ev.kappa_clinicians).toFixed(2)}.` : ""}</p>` : ""}
     ${draftHtml()}<p class="fine">Measurements to support a clinician's judgement, not a diagnosis.</p>`;
 }
@@ -859,7 +908,7 @@ function lblW(t) { const g = lblW.g || (lblW.g = document.createElement("canvas"
 function drawWave() {
   const rp = state.rp; if (!rp) return; const f = rp.f, wave = $("wave"), r = wave.getBoundingClientRect(), w = r.width, h = r.height, q = f.quotable;
   const fin = rp.tl.filter(v => v !== null && Number.isFinite(v)); if (fin.length < 2) { wave.innerHTML = ""; return; }
-  const sc = niceScale(Math.max(...fin, q && Number.isFinite(f.typical) ? f.typical : 0, q && Number.isFinite(f.threshold) ? f.threshold : 0) * 1.1), ymax = sc.max, ymin = Math.min(0, ...fin);
+  const sc = niceScale(Math.max(...fin, q && Number.isFinite(f.typical) ? f.typical : 0, q && Number.isFinite(f.threshold) ? f.threshold : 0, q && f.kind === "target" && Number.isFinite(f.target) ? f.target : 0) * 1.1), ymax = sc.max, ymin = Math.min(0, ...fin);
   const tx = t => WM.l + (w - WM.l - WM.r) * t / rp.tlDur, ty = d => WM.t + (h - WM.t - WM.b) * (1 - (d - ymin) / (ymax - ymin)), tt = rp.seg[0].t + rp.pos, s0 = rp.seg[0].t, s1 = rp.seg.at(-1).t;
   let s = `<defs><linearGradient id="wg" gradientUnits="userSpaceOnUse" x1="${tx(s0)}" x2="${tx(s1)}" y1="0" y2="0">${C.ramp.map((c, i) => `<stop offset="${i / 5}" stop-color="rgb(${c[0]},${c[1]},${c[2]})"/>`).join("")}</linearGradient></defs><rect x="${tx(s0)}" y="${WM.t}" width="${tx(s1) - tx(s0)}" height="${h - WM.t - WM.b}" fill="${C.accent}" opacity=".1"/>`;
   // repetition labels: the longest wording that fits between two repetitions, the same for all of them (narrow phones get "rep 2" or "2")
@@ -868,7 +917,7 @@ function drawWave() {
   reps.forEach((rpp, i) => { const lab = form(i + 1); s += `<line x1="${tx(rpp.start_s)}" x2="${tx(rpp.start_s)}" y1="${WM.t}" y2="${h - WM.b + 6}" stroke="${C.ink}" stroke-width="1" opacity=".35"/>${lblW(lab) <= room[i] ? `<text x="${tx(rpp.start_s) + 6}" y="${WM.t - 8}">${lab}</text>` : ""}`; });
   for (const d of Array.from({length: sc.n + 1}, (_, i) => +(i * sc.step).toPrecision(4)).filter((v, i, a) => i === 0 || i % Math.ceil(a.length / 4) === 0 || i === a.length - 1)) s += `<line x1="${WM.l}" x2="${w - WM.r}" y1="${ty(d)}" y2="${ty(d)}" stroke="${C.ink}" stroke-width="1" opacity="${d === 0 ? .55 : .16}"/>${q ? `<text x="${WM.l - 8}" y="${ty(d) + 4}" text-anchor="end">${+d.toFixed(1)}${f.unit === "°" ? "°" : ""}</text>` : ""}`;
   // threshold and typical lines: when they are close, the lower one's label goes under its line so the two never overlap; a halo keeps them readable over the curve
-  const refs = q ? [["threshold", f.threshold, "4 4"], ["typical", f.typical, "1.5 4"]].filter(x => Number.isFinite(x[1])) : [];
+  const refs = q ? [["threshold", f.threshold, "4 4"], ["typical", f.typical, "1.5 4"], ["target", f.kind === "target" ? f.target : NaN, "4 4"]].filter(x => Number.isFinite(x[1])) : [];
   const close = refs.length === 2 && Math.abs(ty(refs[0][1]) - ty(refs[1][1])) < 20, lowest = refs.length === 2 ? Math.min(refs[0][1], refs[1][1]) : null;
   for (const [name, val, dash] of refs) { const y = ty(val), below = close && val === lowest && refs[0][1] !== refs[1][1];
     s += `<line x1="${WM.l}" x2="${w - WM.r}" y1="${y}" y2="${y}" stroke="${C.ink}" stroke-width="1.3" stroke-dasharray="${dash}"/><text class="ref" x="${w - WM.r - 4}" y="${below ? y + 15 : y - 6}" text-anchor="end" style="paint-order:stroke;stroke:${C.paper};stroke-width:4px;stroke-linejoin:round">${name} ${fval(f, val)}</text>`; }
@@ -1008,7 +1057,7 @@ function drawLines(g, P, k, alpha, col) {
 function shutter() { if (reduced.matches) return; const st = $("stage"); st.classList.remove("flash"); void st.offsetWidth; st.classList.add("flash"); navigator.vibrate?.(18); }
 
 function lerpO(a, b, f) {
-  const d = {a: 0, sw: 0.27, len: 1, armL: [0, 0], armR: [0, 0]}, o = {};
+  const d = {a: 0, sw: 0.27, len: 1, drop: 0, armL: [0, 0], armR: [0, 0]}, o = {};
   for (const key of Object.keys(d)) { const va = a[key] ?? d[key], vb = b[key] ?? d[key]; o[key] = Array.isArray(va) ? va.map((x, j) => x + (vb[j] - x) * f) : va + (vb - va) * f; }
   return o;
 }
@@ -1103,6 +1152,9 @@ function drawDev() {
 // the patient's result is a plate of their own set; the sentence below it is the server's text, untouched
 const PP = {on: false, raf: 0, t0: 0, d: null, paused: false, pausedAt: 0};
 function gaugeFor(f, text) {          // only numbers that already appear in the sentence are drawn
+  if (f && f.kind === "target" && f.quotable && Number.isFinite(f.value) && Number.isFinite(f.target)) {
+    const a = fval(f, f.value), b = fval(f, f.target); return a && b && text.includes(a) && text.includes(b) ? {value: f.value, typical: f.target, a, b, label: "target"} : null;
+  }
   if (!f || f.status !== "error" || !f.quotable || !Number.isFinite(f.value) || !Number.isFinite(f.typical)) return null;
   const a = fval(f, f.value), b = fval(f, f.typical); return a && b && text.includes(a) && text.includes(b) ? {value: f.value, typical: f.typical, a, b} : null;
 }
@@ -1125,7 +1177,7 @@ function drawGauge(g, W, H, gz, t) {
   g.fillStyle = C.paper; g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(tx, y); g.lineTo(tx - 8, y - 14); g.lineTo(tx + 8, y - 14); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = C.accent; g.beginPath(); g.moveTo(vx, y); g.lineTo(vx - 8, y - 14); g.lineTo(vx + 8, y - 14); g.closePath(); g.fill();
   g.font = "700 20px Plate"; g.textBaseline = "alphabetic"; g.fillStyle = C.accentText; g.textAlign = left ? "right" : "left"; g.fillText(gz.a, vx + (left ? -10 : 10), y - 6);
-  g.fillStyle = C.ink; g.font = "560 15px Caption"; g.fontStretch = "condensed"; g.textAlign = left ? "left" : "right"; g.fillText(`${gz.b} typical`, tx + (left ? 12 : -12), y - 5);
+  g.fillStyle = C.ink; g.font = "560 15px Caption"; g.fontStretch = "condensed"; g.textAlign = left ? "left" : "right"; g.fillText(`${gz.b} ${gz.label || "typical"}`, tx + (left ? 12 : -12), y - 5);
   g.restore();
 }
 function drawPatientPlate() {
@@ -1204,7 +1256,7 @@ $("diagCopy").onclick = async () => { try { await navigator.clipboard.writeText(
 
 // ---------------------------------------------------------------- wiring
 function chooseExercise(k) {
-  state.exercise = k; enterGate(); go("session"); updateHeader();     // step 2 always waits for the person: it shows how to stand and what the exercise looks like
+  state.exercise = k; state.target = tierOf(k) === "measured" ? SPEC(k).default_target : null; enterGate(); go("session"); updateHeader();     // step 2 always waits for the person: it shows how to stand and what the exercise looks like
 }
 function recordAgain() { enterGate(); go("session"); }
 $("exList").addEventListener("click", e => { const b = e.target.closest("[data-ex]"); if (b) chooseExercise(b.dataset.ex); });
@@ -1222,10 +1274,16 @@ async function init() {
   initModel();
   try {
     state.health = await (await fetch("/api/health")).json();
-    $("exList").innerHTML = Object.entries(state.health.exercises).map(([k, v]) => {
-      const [name, ...rest] = v.split(":"), has = state.health.validated_checks[k]?.length;
-      return `<li><button class="exrow" data-ex="${k}"><canvas aria-hidden="true"></canvas><span style="margin:0"><b>${esc(cap(name))}</b><span>${esc(cap(rest.join(":").trim()))}</span>${has ? "" : "<em>No automatic checks yet</em>"}</span></button></li>`;
-    }).join("");
+    try { const r = await fetch("/api/exercises"); state.lib = r.ok ? await r.json() : null; } catch (e) { state.lib = null; }
+    if (state.lib && state.lib.exercises) {                       // the library lists 8 exercises in three tiers; each group says what its result will say
+      const row = ([k, v]) => `<li><button class="exrow" data-ex="${k}"><canvas aria-hidden="true"></canvas><span style="margin:0"><b>${esc(v.name)}</b><span>${esc(blurb(v))}</span>${v.tier === "checked" && !v.validated_checks.length ? "<em>No automatic checks yet</em>" : ""}</span></button></li>`;
+      $("exList").innerHTML = Object.keys(TIERNAME).map(t => { const rows = Object.entries(state.lib.exercises).filter(([, v]) => v.tier === t); return rows.length ? `<li class="tierhead"><h2>${esc(TIERNAME[t])}</h2><p>${esc(cap((state.lib.tiers?.[t] || "").replace(/^[^:]*:\s*/, "")))}</p></li>${rows.map(row).join("")}` : ""; }).join("");
+    } else {                                                      // an older server without /api/exercises: the three Keraal exercises
+      $("exList").innerHTML = Object.entries(state.health.exercises).map(([k, v]) => {
+        const [name, ...rest] = v.split(":"), has = state.health.validated_checks[k]?.length;
+        return `<li><button class="exrow" data-ex="${k}"><canvas aria-hidden="true"></canvas><span style="margin:0"><b>${esc(cap(name))}</b><span>${esc(cap(rest.join(":").trim()))}</span>${has ? "" : "<em>No automatic checks yet</em>"}</span></button></li>`;
+      }).join("");
+    }
     document.querySelectorAll(".exrow").forEach(b => drawMini(b.querySelector("canvas"), b.dataset.ex)); startRows();
   } catch (e) {
     $("chooseErr").hidden = false; $("chooseErr").innerHTML = `The app server isn't reachable. Start it with <code>python app/server.py</code>, then reload. (${esc(e.message)})`;

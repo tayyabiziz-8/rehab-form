@@ -29,7 +29,7 @@ Server: `python app/server.py` → `http://localhost:8000`. Standard library onl
   "ok": true,
   "tiers": {"checked": "Checked against clinicians: …", "measured": "Measured against your target: …", "counted": "Counted and timed: …"},
   "exercises": {
-    "ELK":      {"name": "Flank stretch", "tier": "checked", "camera": "front", "instruction": "Sit facing the phone. …",
+    "ELK":      {"name": "Flank stretch", "tier": "checked", "camera": "front", "description": "flank stretch: raise one arm over the head …", "instruction": "Sit facing the phone. …",
                  "validated_checks": ["body not tilted"]},
     "ARM_SIDE": {"name": "Side arm raise", "tier": "measured", "camera": "front", "instruction": "Stand facing the phone, …",
                  "default_target": 90, "max_target": 110, "unit": "°", "validated_checks": []},

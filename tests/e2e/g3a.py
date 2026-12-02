@@ -11,7 +11,7 @@ check("insecure page (no mediaDevices): explains secure page, offers a file", "s
 c.shot(f"{S}/shots/g3-camerror.png"); done(c, "camera errors")
 # permission already granted
 c = Chrome(video=f"{S}/cam/ELK.mjpeg"); c.view(360, 640, mobile=True); c.grant("http://localhost:8000"); c.goto(URL, wait=2); wait(c, "__rehab.state.model!=='loading'", 45)
-pick(c, "RTK"); time.sleep(3.5)
+pick(c, "ELK"); time.sleep(3.5)
 check("already granted: step 2 stays on screen", c.ev("!document.getElementById('gate').hidden && !document.body.classList.contains('is-live')"))
 check("already granted: says the camera is allowed", c.ev("!document.getElementById('permNote').hidden"))
 check("already granted: camera stays off until pressed", c.ev("!__rehab.state.stream && !__rehab.state.running"))
