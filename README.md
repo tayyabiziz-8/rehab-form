@@ -44,6 +44,16 @@ python app/server.py --llm --base-url https://api.groq.com/openai/v1 --llm-model
 Without `--llm` the switch is shown but disabled. The server waits at most about 20 s for the model, then uses the template; the clinician view says why (rejected draft with the checker's reason, rate limit, timeout) and shows the draft. Replies are cached per prompt in `outputs/app_llm_cache.jsonl` (`--llm-cache off` to disable). The prompt asks the model to name the moment the mistake happened; whatever wording is used, tapping the sentence opens that repetition.
 `tests/e2e/stub_llm.py` is a stand-in model API for testing every failure mode without a key. The real model has not been run through this path yet.
 
+**Exercise library (24 Nov): 8 exercises in three tiers** (`src/rehabform/exercises.py`, `GET /api/exercises`):
+
+| Tier | Exercises | The app says | Backed by |
+|---|---|---|---|
+| Checked | Hiding face (`CTK`), Flank stretch (`ELK`) | Corrections with numbers | Checks tested against Keraal clinician labels |
+| Measured | Side arm raise (`ARM_SIDE`), V arm raise (`ARM_V`), Side bend (`BEND_SIDE`) | Each repetition against the physio's target ("2 of 5 reached 90°") | Phone angles checked against Vicon (trust table) + the physio's target |
+| Counted | 30-second sit-to-stand (`STS30`), Mini squats (`SQUAT`), Torso rotation (`ROTATE`) | Repetitions, time, pace; never a correction | Repetition counting only |
+
+Own videos: `python scripts/session_report.py my_side_raise.mp4 --exercise ARM_SIDE --target 90`.
+
 ## What is here
 
 | Path | What it does | Status |
@@ -71,6 +81,8 @@ Without `--llm` the switch is shown but disabled. The server waits at most about
 | `data/README.md` | Where to download each dataset, licences, what may ship in the product | — |
 | `src/rehabform/keraal_groups.py` | Keraal Groups 1A/2A: file names, both annotators' Anvil labels (UTF-16), `canonical_sides` (fixes BlazePose left/right by geometry), `load_blazepose_g12` | Tested |
 | `src/rehabform/session_features.py` | Recording features the detectors threshold, their per-frame series, `segment_reps`, `peak_window` | Tested |
+| `src/rehabform/exercises.py` | **Exercise library**: 8 exercises, tier, instructions, default and maximum targets | Tested |
+| `src/rehabform/tiers.py` | Findings for the measured tier (repetitions vs target, trust-table quoting) and counted tier (repetitions in a time limit, pace) | Tested on synthetic sessions |
 | `src/rehabform/findings.py` | **Findings engine**: validated checks + trust table → findings (error / borderline / ok, value, typical, severity, worst repetition, evidence); clinician strictness | Tested |
 | `src/rehabform/claims.py` | **Claim checker**: every feedback sentence must cite a finding; rejects invented numbers, units, body parts, sides, contradictions, medical wording | Tested (incl. real gpt-oss drafts) |
 | `src/rehabform/feedback.py` | Template writer (always passes), grounded LLM prompt, pose-only baseline prompt, OpenAI-compatible `LLMClient` (cache, rate limits), `write_feedback`, `split_for_app` | Tested; Groq runs pending |
@@ -85,6 +97,7 @@ Without `--llm` the switch is shown but disabled. The server waits at most about
 | `app/server.py` | **App server** (standard library): `POST /api/session` landmarks → findings + feedback; serves the reference web app and `models/` | Tested |
 | `app/web/index.html` | **Reference web app**: camera or video file → MediaPipe in the browser → live angles and reps → server → patient text + clinician view with replay | Tested with synthetic data; camera untested |
 | `app/API.md` | API contract for the app (request, response, conventions, errors) | — |
+| `tests/test_tiers.py` | Library, targets, side raise / side bend vs target, sit-to-stand in 30 s, squats with slowing pace, rotation count, no repetitions, not seen, checker on new findings | Passing |
 | `tests/test_keraal_groups.py`, `tests/test_findings_claims.py` | Group 1/2 loading and labels; findings, borderline, worst repetition, template and claim checker | Passing |
 
 "Not yet run" means the dependency was not available where the code was written; expect small fixes on the first run.
@@ -159,17 +172,20 @@ The Groq key goes in `.env` as `API_KEY=...` (never committed). The free tier al
 |---|---|
 | Phone vs Vicon (Group 3, orientation-based Vicon) | Arms r 0.76–0.99; ELK overhead reach overstated (~+26° with shoulder-line reference); trunk side-bend r 0.99, 2.4°; elbows only valid in ELK |
 | Clinician agreement (1A + 2A, Correct vs Incorrect) | kappa 0.59 (CTK 0.73, ELK 0.58, RTK 0.50); same error type 78/88 when both say Incorrect |
-| ELK "body not tilted" (side-bend range) | leave-one-subject-out balanced accuracy 86%; kappa with clinicians 0.53 / 0.43 vs 0.43 between them |
-| CTK "arms not raised enough" (hand height) | leave-one-subject-out sensitivity 96%, specificity 78%; kappa 0.43 / 0.56 vs 0.64 between clinicians |
+| ELK "body not tilted", our MediaPipe (side bend from start) | leave-one-subject-out: catches 89% of errors, leaves 91% of correct sets alone; kappa 0.51 / 0.54 vs 0.43 between clinicians |
+| CTK "arms not raised enough", our MediaPipe (arm elevation) | catches 88%, leaves 76% alone; kappa 0.46 / 0.40 vs 0.61 between clinicians |
+| Shipped BlazePose (Keraal's skeleton) | CTK hand height 96% / 78%; ELK side-bend range 81% / 93% |
 | CTK Error3, both RTK checks | do not hold up on unseen people (2–3 people each) → switched off |
-| Severity (small / large) vs clinician A | 44 of 61 |
-| Claim checker | template 299/299; gpt-oss-20b drafts 36/41 passed before the checker (6.8% unsupported sentences), 0 shown after |
+| Time windows vs clinician A | overlap CTK 45%, ELK 48% (chance 34%, 30%); some repetition overlaps 61% / 77% |
+| Severity (small / large) vs clinician A | 39 of 55 |
+| Feedback (prompt v2, 25 recordings) | grounded drafts pass the checker 24/25 (gpt-oss-20b), 25/25 (gpt-oss-120b); corrections on both-Correct sets: grounded 1/8, pose-only 7/8 (20b) and 3/8 (120b) |
+| KIMORE (pooled balanced accuracy) | majority 50.0, logistic regression 61.1, MiniRocket 61.4, FCN 57.9 |
 
 ## Known TODOs
 
-- [ ] Finish the Groq runs (gpt-oss-20b and -120b) and report the grounded vs pose-only comparison.
-- [ ] Find why MediaPipe misses the person on anonymised Keraal videos (contact sheet, `--min-confidence 0.3`); check own phone videos.
-- [ ] Time windows: overlap with clinician A's windows is barely above chance; check the worst-repetition windows.
+- [ ] Own recordings of the 6 new exercises (good + short on purpose); hand counts for sit-to-stand and squats vs the app's count.
+- [ ] Repetition finding: CTK windows still fall back to the peak in 14 of 22 cases.
+- [ ] Later: KIMORE videos for checked squat / arm-lift exercises; physiotherapist rating study; Urdu template text.
 - [ ] Fill `UI_PRMD_22` and `KIMORE_18` joint orders in `skeleton.py` from each dataset's documentation. Do not guess them.
 - [ ] KIMORE FCN baseline as mean ± std over seeds and folds.
 - [ ] For LITEMV, the Rehab-Pile winner, use the authors' official code rather than re-implementing it.

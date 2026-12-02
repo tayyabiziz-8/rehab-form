@@ -8,6 +8,7 @@ Endpoints
   GET  /                    the reference web app (app/web/index.html)
   GET  /models/<file>       MediaPipe model files from models/ (so the browser needs no Google download)
   GET  /api/health          {"ok": true, "exercises": {...}, "validated_checks": {...}}
+  GET  /api/exercises       the exercise library: name, tier, camera, instruction, target limits (24 Nov)
   POST /api/session         landmarks of one recorded set -> findings + feedback (see API.md)
 
 Only landmarks come in; no video ever reaches the server.
@@ -28,8 +29,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rehabform.exercises import LIBRARY, TIERS, check_target, listed  # noqa: E402
 from rehabform.feedback import (  # noqa: E402
-    EXERCISES, NOT_EXERCISE_TEXT, NOT_SEEN_TEXT, LLMClient, load_env_file, split_for_app, write_feedback,
+    EXERCISES, NO_REPS_TEXT, NOT_EXERCISE_TEXT, NOT_SEEN_TEXT, LLMClient, load_env_file, split_for_app,
+    write_feedback,
 )
 from rehabform.findings import APP_THRESHOLDS, STRICTNESS, FindingsEngine  # noqa: E402
 from rehabform.keraal_groups import canonical_sides  # noqa: E402
@@ -95,6 +98,14 @@ class App:
         self.engine = FindingsEngine(thresholds)
         self.llm = llm
 
+    def library(self) -> dict:
+        keys = ("name", "tier", "camera", "instruction", "default_target", "max_target", "unit", "time_limit_s")
+        return {"tiers": TIERS,
+                "exercises": {k: {**{x: v[x] for x in keys if x in v},
+                                  **({"counts": v["noun"][1]} if "noun" in v else {}),
+                                  "validated_checks": [c["checks"] for c in self.validated().get(k, [])]}
+                              for k, v in listed().items()}}
+
     def validated(self) -> dict:
         out = {ex: [] for ex in EXERCISES}
         for det_id, d in self.engine.detectors.items():
@@ -116,8 +127,12 @@ class App:
         bp, info = landmarks_to_10fps(frames, width, height, bool(req.get("mirrored", False)))
         if len(bp) < MIN_FRAMES:
             raise BadRequest(f"recording too short: {info['duration_s']} s (need at least {MIN_FRAMES / FPS:g} s)")
+        try:
+            target = check_target(ex, req.get("target"))
+        except ValueError as e:
+            raise BadRequest(str(e)) from None
         bp, sides = canonical_sides(bp)
-        findings = self.engine.run(bp, ex, strictness=strictness)
+        findings = self.engine.run(bp, ex, strictness=strictness, target=target)
         use_llm = bool(req.get("use_llm", False)) and self.llm is not None
         llm_error = None
         try:
@@ -126,13 +141,16 @@ class App:
             fb = write_feedback(findings, ex, None, prompt_version=3); fb.source = "template"
             llm_error = f"{type(e).__name__}: {str(e)[:200]}"
             print(f"  [llm] fell back to the template: {llm_error}", file=sys.stderr, flush=True)
-        status = "ok"
+        status, tier = "ok", LIBRARY[ex]["tier"]
         if not findings and self.engine.skipped:
             status, fb.text, fb.source = "not_seen", NOT_SEEN_TEXT, "not_seen"
+        elif self.engine.no_reps:
+            status, fb.source = "no_reps", "no_reps"
+            fb.text = NO_REPS_TEXT.format(name=LIBRARY[ex]["name"].lower())
         elif not self.engine.conformity["ok"]:
             status, fb.source = "not_this_exercise", "not_this_exercise"
             fb.text = NOT_EXERCISE_TEXT.format(name=EXERCISES[ex].split(":")[0])
-        elif not self.validated().get(ex):
+        elif tier == "checked" and not self.validated().get(ex):
             status = "no_checks"
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
@@ -143,7 +161,7 @@ class App:
             if x is not None:
                 timelines[f.id] = [None if not np.isfinite(v) else round(float(v), 3) for v in x]
         return {
-            "ok": True, "status": status, "exercise": ex, "strictness": strictness,
+            "ok": True, "status": status, "exercise": ex, "tier": tier, "target": target, "strictness": strictness,
             **info, "analysis_fps": FPS, "sides_swapped": sides["swapped"],
             "feedback": {**split_for_app(fb.text, findings), "source": fb.source,
                          "llm_draft": fb.draft, "llm_error": llm_error, "llm_rejected_reasons": fb.draft_report.reasons()
@@ -177,8 +195,11 @@ def make_handler(app: App):
         def do_GET(self) -> None:  # noqa: N802
             path = self.path.split("?")[0]
             if path == "/api/health":
-                return self._json(200, {"ok": True, "exercises": EXERCISES, "validated_checks": app.validated(),
+                return self._json(200, {"ok": True, "exercises": {k: EXERCISES[k] for k in listed()},
+                                        "validated_checks": app.validated(),
                                         "llm": app.llm is not None, "strictness": list(STRICTNESS)})
+            if path == "/api/exercises":
+                return self._json(200, {"ok": True, **app.library()})
             if path.startswith("/models/"):
                 f = (MODELS / path[len("/models/"):]).resolve()
                 if f.parent == MODELS.resolve() and f.is_file():

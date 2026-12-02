@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from .angles import TrustTable, compute_all
+from .exercises import LIBRARY, check_target
 from .session_features import FPS, features, peak_window, segment_reps, series
 
 STRICTNESS = {"strict": 0.0, "standard": 1.0, "lenient": 2.0}   # x the fitted borderline band
@@ -87,11 +88,17 @@ class Finding:
     evidence: dict = field(default_factory=dict)
     window_source: str = ""     # "worst_rep" | "peak" : how start_s / end_s were chosen
     reps: list = field(default_factory=list)   # [{"start_s", "end_s", "peak"}] for the clinician replay
+    kind: str = "check"         # "check" (clinician-tested) | "target" (measured tier) | "count" (counted tier)
+    target: float | None = None # the physio's target (measured tier); may always be quoted
+    counts: dict = field(default_factory=dict)  # e.g. {"reps": 5, "reached": 3} or {"count": 12, "seconds": 30}
 
     def allowed_numbers(self) -> list[float]:
         nums = [x for x in (self.start_s, self.end_s) if x is not None]
         if self.quotable:
             nums += [x for x in (self.value, self.typical) if x is not None]
+        if self.target is not None:
+            nums.append(self.target)
+        nums += [float(v) for v in self.counts.values() if isinstance(v, (int, float))]
         return nums
 
     def to_dict(self) -> dict:
@@ -116,6 +123,7 @@ class FindingsEngine:
         self.conformity: dict = {"ok": True, "outside": []}
         self.trust = trust or TrustTable.load()
         self.skipped: list[str] = []
+        self.no_reps = False                  # measured / counted exercise where no repetition was found
 
     def _quotable(self, det: dict, feature: str, exercise: str, value: float) -> tuple[bool, str | None, str]:
         measure, _label, _unit, _dec, is_change = FEATURE_INFO.get(feature, (None, feature, "", 1, False))
@@ -128,17 +136,29 @@ class FindingsEngine:
             return True, d.mode, d.note
         return False, d.mode, d.note
 
-    def run(self, bp: np.ndarray, exercise: str, strictness: str = "standard") -> list[Finding]:
+    def run(self, bp: np.ndarray, exercise: str, strictness: str = "standard",
+            target: float | None = None) -> list[Finding]:
         """Findings for one recording / session. ``bp``: (T, 33, 3) pixel units, un-mirrored, sides fixed.
         A check is skipped when its measure is missing in more than half of the frames.
 
         ``strictness`` (the clinician's setting) scales the borderline band just past each threshold:
         strict = no band (correct everything past the threshold), standard = the fitted band,
-        lenient = twice the band. Thresholds themselves never move."""
+        lenient = twice the band. Thresholds themselves never move.
+
+        Measured and counted exercises (rehabform.exercises) go to rehabform.tiers instead; ``target``
+        is the physio's target for a measured exercise (default from the library)."""
         if strictness not in STRICTNESS:
             raise ValueError(f"strictness must be one of {sorted(STRICTNESS)}")
+        spec = LIBRARY.get(exercise)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)       # empty slices when the person is lost
+            if spec and spec["tier"] in ("measured", "counted"):
+                from .tiers import run_tier
+                self.skipped, self.conformity = [], {"ok": True, "outside": [], "checked": []}
+                out, self.no_reps, self.skipped = run_tier(bp, exercise, spec, check_target(exercise, target),
+                                                           self.trust)
+                return out
+            self.no_reps = False
             return self._run(bp, exercise, STRICTNESS[strictness])
 
     def _run(self, bp: np.ndarray, exercise: str, band_scale: float = 1.0) -> list[Finding]:

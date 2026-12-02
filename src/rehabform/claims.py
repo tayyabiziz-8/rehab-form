@@ -9,6 +9,7 @@ Rules (a sentence fails on the first that applies; all reasons are listed)
   * 'left' / 'right' when the cited findings have no such side -> unsupported_side
   * a problem claimed for a passed check, or praise for a failed one -> contradicts_finding
   * a quoted number without its unit (° / shoulder widths / s)  -> number_without_unit
+  (measured tier: the physio's target and the repetition counts are allowed numbers too)
   * medical claims (pain, injury, diagnosis, ...)             -> out_of_scope
 
 Sentences with no number, body part or side and no citation (e.g. "Keep it
@@ -155,6 +156,7 @@ def check(text: str, findings: list[Finding]) -> CheckReport:
         allowed = [a for f in cited for a in f.allowed_numbers()]
         times = [t for f in cited for t in (f.start_s, f.end_s) if t is not None]
         measured = [(v, f.unit) for f in cited if f.quotable for v in (f.value, f.typical) if v is not None]
+        measured += [(f.target, f.unit) for f in cited if f.target is not None]     # the physio's target (24 Nov)
         for x in nums:
             if not _matches(x, allowed):
                 reasons.append(f"unsupported_number:{x:g}")
@@ -166,7 +168,8 @@ def check(text: str, findings: list[Finding]) -> CheckReport:
             for v, unit in measured:
                 if _matches(x, [v]):
                     units_ok.append(("°" in body or "degree" in low) if unit == "°" else (unit[:-1] in low))
-            if units_ok and not any(units_ok):
+            is_count = any(float(v) == x for f in cited for v in f.counts.values() if isinstance(v, (int, float)))
+            if units_ok and not any(units_ok) and not is_count:     # "0 of 3 repetitions" needs no unit
                 reasons.append(f"number_without_unit:{x:g}")
         parts = {f.body_part for f in cited}
         for term in terms:

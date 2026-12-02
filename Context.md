@@ -1,11 +1,11 @@
 # FYP Context — Measured, Grounded Feedback for Home Physiotherapy
 
-**Last updated:** 22 Nov 2026, 14:00 PKT (living file; replaces `FYP_Context_Status.md` and `FYP_Context_Status_v2.md`)
+**Last updated:** 24 Nov 2026, 19:30 PKT (living file; replaces `FYP_Context_Status.md` and `FYP_Context_Status_v2.md`)
 **Team:** Tayyab Irfan Aziz (BSCS23028), Muhammad Zair (BSCS23034), Ali Gohar (BSCS23037), Zain Gulzar (BSCS23151)
 **Institution:** Department of Computer Science, Information Technology University (ITU)
 **Working title:** *Measured, Grounded Feedback for Home Physiotherapy from a Single Phone*
 **Next milestone:** progress presentation to supervisor (~2 Dec 2026, moved from ~28 Nov)
-**Current week:** Week 3 of 4 (16–22 Nov 2026)
+**Current week:** Week 4 (23–29 Nov 2026); presentation ~2 Dec
 
 ---
 
@@ -28,6 +28,7 @@
 - **22 Nov own videos with v8:** my_ctk overhead still judged hiding face (arm ok, tops 165/155/153°; hand height 1.57 sw < limit 2.01) → limitation: checks test Keraal's errors, not exercise identity (future: hands-near-face shape cue). my_elk2 now 3 reps (13/25/14°), recording ok by design. my_elk 2 reps from arm → findings.py keeps whichever segmentation finds more. Moving on: Groq prompt-v2 LLM runs next (thresholds changed in v8 → all calls new).
 - **22 Nov prompt-v2 LLM runs done (both models, 30 recs, 25 with checks):** grounded drafts pass checker 24/25 and 25/25 (v1: 12/39); 1 rejection was a checker false positive ('the right height' → fixed in claims.py). Grounded false alarms on both-Correct 1/8 (= template), corrections where A said Incorrect 10/11 (= template). Pose-only baseline: gpt-oss-20b false alarms 7/8 (88%), addresses 8/11; gpt-oss-120b false alarms 3/8, addresses 6/11 (praises incorrect sets). Grounded checker pass: 20b 24/25, 120b 25/25. LLM drafts rarely quote numbers (20b 4/25, 120b 1/25). Next: template eval rerun (windows) → supervisor report update.
 - **22 Nov template rerun (shipped skeleton, v8):** template passes checker 299/299. CTK arms (all-data thresholds): flags 24/26 of A-Error1 (+2 borderline), 11/55 both-Correct (20%); ELK: 31/42 A-Error2 (+4 borderline), 1/15 both-Correct (7%). 102 recs without findings (99 RTK). Windows (v8, clock median 16.9 fps): CTK overlap 45% of 22 vs chance 34% (any rep 61%; windows peak 14 / worst_rep 8), ELK 48% of 29 vs 30% (any rep 77%). Severity agreement 39/55. In-sample vs A: CTK sens 92% spec 80%, ELK 74%/86%. Template false alarms 12/121 (10%). Supervisor report §4.3 updated (CTK arm angle 88/76, ELK kappa 0.51/0.54, LLM v2 table, pose-only failure modes, own-video limitations).
+- **24 Nov — 7-day stretch to the presentation: exercise library in three tiers (`pillar2-v9-exercise-tiers.zip`).** App lead builds the app on a separate branch (looks good). 8 exercises: **checked** CTK hiding face, ELK flank stretch (Keraal clinician checks); **measured** ARM_SIDE side arm raise, ARM_V V arm raise (scaption; replaced front raise because an arm pointing at a front phone is invalid by design), BEND_SIDE side bend → repetitions vs the physio's target (±5°; arm targets ≤110°, bend ≤60°), number quoted only if trust table v4 allows (entries carried over from Group 3, marked); **counted** STS30 30-s sit-to-stand (clock from first stand), SQUAT, ROTATE (2D shoulder-width turn) → count, seconds, pace steady/slowed, never corrects. RTK no longer listed. New: exercises.py, tiers.py, test_tiers.py (8 pass); API v0.2 (`GET /api/exercises`, `target`, `tier`, `findings[].kind/target/counts`, status `no_reps`); web app picker by tier + target box; session_report `--target`. Tested on synthetic sessions + headless browser; not yet on real video. Plan: Danish records the 6 new exercises (good + short on purpose; hand-count STS/squats), app lead wires library/target/result screens, day 7 buffer + slides.
 - **Presentation moved to ~2 Dec 2026 (told 21 Nov); deck on hold until asked.**
 - **Still for the presentation:** live demo (App lead), Groq comparison numbers, KIMORE mean ± std, related-work page, supervisor report update with Pillar 2.
 

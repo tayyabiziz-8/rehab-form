@@ -29,11 +29,10 @@ import numpy as np
 from .claims import CheckReport, check
 from .findings import Finding
 
-EXERCISES = {
-    "CTK": "hiding face: raise both arms in front of the face, then lower them",
-    "ELK": "flank stretch: raise one arm over the head and bend the upper body to the opposite side",
-    "RTK": "torso rotation: arms held up in front, turn the upper body to one side and back",
-}
+from .exercises import LIBRARY
+
+# exercise id -> "name: what to do" (prompts and report titles); the library is the single source
+EXERCISES = {k: v["description"] for k, v in LIBRARY.items()}
 
 
 def _fmt(x: float | None, unit: str) -> str:
@@ -57,8 +56,41 @@ def _when(f: Finding) -> str:
     return f" (around {f.start_s:g}–{f.end_s:g} s)"
 
 
+def _target_sentences(f: Finding) -> list[str]:
+    n, hit = f.counts.get("reps", 0), f.counts.get("reached", 0)
+    tgt = _fmt(f.target, f.unit)
+    if f.status == "error":
+        advice = f.advice[0].upper() + f.advice[1:]
+        if f.quotable and f.value is not None:
+            first = f"{advice}: your repetitions reached about {_fmt(f.value, f.unit)}, and your target is {tgt}. [{f.id}]"
+        else:
+            first = f"{advice} to reach your target of {tgt}. [{f.id}]"
+        return [first, f"{hit} of {n} repetitions reached the target. [{f.id}]"]
+    out = [f"Good: {f.advice} in {hit} of {n} repetitions. [{f.id}]"]
+    if f.quotable and f.value is not None:
+        out.append(f"Your typical repetition reached about {_fmt(f.value, f.unit)}, and your target is {tgt}. [{f.id}]")
+    else:
+        out.append(f"Your target is {tgt}. [{f.id}]")
+    return out
+
+
+def _count_sentences(f: Finding) -> list[str]:
+    sents = [f"{f.advice[0].upper() + f.advice[1:]} in {f.counts['seconds']} s. [{f.id}]"]
+    pace = f.evidence.get("pace")
+    if pace == "steady":
+        sents.append(f"Your pace stayed steady. [{f.id}]")
+    elif pace == "slowed":
+        sents.append(f"You slowed down towards the end. [{f.id}]")
+    return sents
+
+
 def template_feedback(findings: list[Finding], max_errors: int = 3) -> str:
     """Deterministic, always passes the claim checker."""
+    if findings and findings[0].kind in ("target", "count"):
+        sents = [x for f in findings for x in (_target_sentences(f) if f.kind == "target" else _count_sentences(f))]
+        if all(f.status == "ok" for f in findings):
+            sents.append("Keep it up!")
+        return " ".join(sents)
     all_findings = findings
     findings = patient_findings(findings)
     errors = [f for f in findings if f.status == "error"][:max_errors]
@@ -148,6 +180,10 @@ def _quotable_phrases(f: Finding) -> list[str]:
             out.append(_fmt(f.value, f.unit))
         if f.typical is not None:
             out.append(_fmt(f.typical, f.unit))
+    if f.target is not None:
+        out.append(f"your target of {_fmt(f.target, f.unit)}")
+    for k, v in f.counts.items():
+        out.append(f"{v:g} ({k})")
     if f.start_s is not None and f.end_s is not None:
         out.append(f"around {f.start_s:g}–{f.end_s:g} s")
     return out
@@ -167,7 +203,14 @@ def grounded_prompt(findings: list[Finding], exercise: str, version: int = 2) ->
         if f.quotable and f.value is not None:
             item["measure"] = f.measure_label
             item["measured"] = _fmt(f.value, f.unit)
-            item["typical_when_correct"] = _fmt(f.typical, f.unit)
+            if f.typical is not None:
+                item["typical_when_correct"] = _fmt(f.typical, f.unit)
+        if f.target is not None:
+            item["target_set_by_physio"] = _fmt(f.target, f.unit)
+        if f.counts:
+            item["counts"] = dict(f.counts)
+        if f.kind == "count" and f.evidence.get("pace"):
+            item["pace"] = f.evidence["pace"]
         if version == 1:
             item["numbers"] = [x for x in f.allowed_numbers()]
         else:
@@ -353,6 +396,8 @@ class Feedback:
 
 NOT_EXERCISE_TEXT = ("This does not look like the {name} exercise, so it was not checked. Please follow the "
                      "demonstration and record again.")
+NO_REPS_TEXT = ("We could not find any repetitions of the {name} exercise. Please check that your whole body is "
+                "in view, follow the demonstration and record again.")
 NOT_SEEN_TEXT = ("We could not see you clearly enough to check this exercise. Please record again with your "
                  "whole upper body and hips in view, facing the camera.")
 
