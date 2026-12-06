@@ -33,6 +33,8 @@ python app/server.py                     # http://localhost:8000
 
 Open http://localhost:8000, pick an exercise, start the camera (or choose a video file), record a set, read the feedback. API contract: `app/API.md`.
 
+Step-by-step setup for a new laptop and an Android phone: [`SETUP.md`](SETUP.md). The phone app is in `mobile/`.
+
 ### Optional: language-model wording (Groq, OpenRouter, Ollama)
 
 The feedback sentences are written by a template by default. A clinician can switch them to a language model in the clinician view (**Wording → Language model**). The model only sees the measured findings; the claim checker then verifies every sentence, and a rejected or failed draft falls back to the template, so the patient always gets feedback.
